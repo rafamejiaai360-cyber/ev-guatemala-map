@@ -82,8 +82,6 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
   const phoneO = hasPhone(s) ? Math.min(1, inK * 1.4) : 1 - outPh;
   const topfadeO = clamp((470 - y) / 160) * (hasPhone(s) ? 1 : 1 - outPh);
   // 3D: entra inclinado y se endereza; luego flota muy leve
-  const rotX = (1 - inK) * 24 + outPh * 14 + Math.sin(T * 0.7) * 1.2;
-  const rotY = Math.sin(T * 0.45 + 1) * 2.4 - (1 - inK) * 6;
   const curShot = hasPhone(s) ? s.shot : prev?.shot;
   const prevShot = prev?.shot;
   const shots = [...new Set(SC.map((q) => q.shot).filter(Boolean))] as string[];
@@ -96,7 +94,8 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
   let wi = 0;
 
   // ---- Luz de fondo en movimiento ----
-  const glowY = s.type === 'outro' ? 900 : s.type === 'hook' ? 1250 : 1150;
+  const gy = (q?: Scene) => (q?.type === 'outro' ? 900 : q?.type === 'hook' ? 1250 : 1150);
+  const glowY = prev ? lerp(gy(prev), gy(s), eio(p(tau, 0, 0.9))) : gy(s);
   const b1x = 540 + Math.sin(T * 0.35) * 220, b1y = glowY + Math.cos(T * 0.28) * 120;
   const b2x = 540 + Math.cos(T * 0.22 + 2) * 300, b2y = glowY - 250 + Math.sin(T * 0.31 + 1) * 180;
 
@@ -112,7 +111,7 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
         background: 'radial-gradient(closest-side, rgba(16,185,129,.10), transparent)' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 90% 70% at 50% 55%, transparent 55%, rgba(0,0,0,.55) 100%)', zIndex: 3 }} />
 
-      {s.type === 'hook' && s.car ? <Car tau={tau} dur={s.dur} battery={s.car.battery ?? 1} /> : null}
+      {s.type === 'hook' ? <MapHook tau={tau} dur={s.dur} pinAt={s.pinAt ?? 1.6} /> : null}
       {s.type === 'hook' && s.notify ? <Notify n={s.notify} tau={tau} dur={s.dur} spr={spr} /> : null}
 
       {/* Sombra del teléfono sobre el fondo */}
@@ -121,7 +120,7 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
 
       {/* Teléfono */}
       <div style={{ position: 'absolute', left: 0, top: 0, transformOrigin: '0 0', zIndex: 10, transform: `translate(${x}px, ${y}px) scale(${cam.s})`, ...vis(phoneO) }}>
-        <div style={{ transformOrigin: '50% 30%', transform: `perspective(4200px) rotateX(${rotX}deg) rotateY(${rotY}deg)` }}>
+        <div style={{ transformOrigin: '50% 20%', transform: `translateY(${Math.sin(T * 0.9) * 10}px) scale(${0.9 + 0.1 * inK})` }}>
           {/* Botones laterales */}
           <div style={{ position: 'absolute', left: -9, top: 420, width: 12, height: 130, borderRadius: 6, background: 'linear-gradient(90deg,#3a3d40,#1b1d1f)' }} />
           <div style={{ position: 'absolute', left: -9, top: 600, width: 12, height: 220, borderRadius: 6, background: 'linear-gradient(90deg,#3a3d40,#1b1d1f)' }} />
@@ -131,20 +130,24 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
             <div style={{ position: 'relative', width: SW, height: SH, borderRadius: 138, overflow: 'hidden', background: '#fff', boxShadow: '0 0 0 10px #000' }}>
               {shots.map((name) => {
                 let o = 0;
-                if (name === curShot) o = hasPhone(s) && prevShot && prevShot !== curShot ? eo(p(tau, 0, 0.45)) : 1;
+                if (name === curShot) o = hasPhone(s) && prevShot && prevShot !== curShot ? eo(p(tau, 0, 0.3)) : 1;
                 else if (name === prevShot && hasPhone(s) && prevShot !== curShot) o = 1;
                 return <Img key={name} src={staticFile(base + name)} style={{ position: 'absolute', left: 0, top: 0, width: SW, height: SH, zIndex: name === curShot ? 2 : 1, ...vis(o) }} />;
               })}
               {SC.map((S) => {
-                const active = S === s, fading = S === prev && hasPhone(s) && tau < 0.4;
+                const keep = new Set((s.overlays || []).map((o) => o.html));
+                const active = S === s, fading = S === prev && hasPhone(s) && tau < 0.3;
                 if (!active && !fading) return null;
                 const tt = active ? tau : S.dur + tau;
                 return (
                   <React.Fragment key={S.i}>
                     {(S.overlays || []).map((o, j) => {
-                      const t1 = o.t1 ?? S.dur + (o.carry ? 99 : 0.4);
+                      if (fading && keep.has(o.html)) return null;
+                      const persists = active && !!prev && (prev.overlays || []).some((q) => q.html === o.html);
+                      if (persists || o.anim === 'none') return <div key={'o' + j} dangerouslySetInnerHTML={{ __html: o.html }} style={{ position: 'absolute', zIndex: 5, left: o.x || 0, top: o.y || 0, width: o.w || SW, height: o.h || 'auto' }} />;
+                      const t1 = o.t1 ?? S.dur + (o.carry ? 99 : 0.3);
                       const q = spring({ frame: (tt - o.t0) * fps, fps, config: { damping: o.anim === 'pop' ? 14 : 22, stiffness: 140 } });
-                      const qo = 1 - eo(p(tt, t1 - 0.35, t1));
+                      const qo = 1 - eo(p(tt, t1 - 0.3, t1));
                       const qin = clamp(q);
                       let o2 = Math.min(qin * 1.6, qo), tf = '';
                       if (o.anim === 'up') { o2 = tt < o.t0 ? 0 : qo; tf = `translateY(${(1 - q) * 1600}px)`; }
@@ -257,7 +260,7 @@ const Outro: React.FC<{ s: Scene; tau: number; T: number; spr: Spr; qr?: string 
       {DOTS.map((d, i) => {
         const k = eo(p(tau, 0.4, 1.6));
         return <div key={i} style={{ position: 'absolute', left: 0, top: 0, width: 7, height: 7, borderRadius: '50%', background: GREEN, zIndex: 4, boxShadow: '0 0 10px rgba(34,197,94,.8)',
-          transform: `translate(${d.x}px, ${d.y - tau * d.sp}px) scale(${d.sz})`, ...vis(k * (0.25 + (0.4 * (1 + Math.sin(T * 2 + d.ph))) / 2) * fade) }} />;
+          transform: `translate(${d.x}px, ${d.y - tau * d.sp}px) scale(${d.sz})`, ...vis(k * (0.35 + 0.1 * Math.sin(T * 0.8 + d.ph)) * fade) }} />;
       })}
       <div style={{ position: 'absolute', left: 0, right: 0, top, textAlign: 'center', zIndex: 30, opacity: fade }}>
         <div style={{ position: 'relative', width: 230, height: 230, margin: '0 auto' }}>
@@ -271,22 +274,22 @@ const Outro: React.FC<{ s: Scene; tau: number; T: number; spr: Spr; qr?: string 
             <Bolt size={128} />
           </div>
         </div>
-        <div style={{ fontSize: 96, fontWeight: 800, letterSpacing: '-.035em', marginTop: 56, ...part(0.45) }}>EV Guatemala</div>
-        <div style={{ fontSize: 46, fontWeight: 500, lineHeight: 1.35, color: MUTED, marginTop: 22, whiteSpace: 'pre-line', ...part(0.7) }}>{s.tagline || ''}</div>
+        <div style={{ fontSize: 96, fontWeight: 800, letterSpacing: '-.035em', marginTop: 56, ...part(0.4) }}>EV Guatemala</div>
+        <div style={{ fontSize: 46, fontWeight: 500, lineHeight: 1.35, color: MUTED, marginTop: 22, whiteSpace: 'pre-line', ...part(0.6) }}>{s.tagline || ''}</div>
         {qr ? (
-          <div style={{ marginTop: 64, display: 'flex', flexDirection: 'column', alignItems: 'center', ...part(1.0) }}>
+          <div style={{ marginTop: 64, display: 'flex', flexDirection: 'column', alignItems: 'center', ...part(0.85) }}>
             <div style={{ padding: 26, borderRadius: 40, background: '#fff', boxShadow: '0 0 0 6px rgba(34,197,94,.35), 0 30px 80px rgba(0,0,0,.5)' }}>
               <div style={{ width: 300, height: 300 }} dangerouslySetInnerHTML={{ __html: qr }} />
             </div>
             <div style={{ fontSize: 34, fontWeight: 600, color: MUTED, marginTop: 26 }}>Escanea para unirte</div>
           </div>
         ) : null}
-        <div style={{ fontSize: 46, fontWeight: 700, color: GREEN, marginTop: qr ? 44 : 70, textShadow: '0 0 30px rgba(34,197,94,.4)', ...part(1.25) }}>{s.cta || ''}</div>
-        <div style={part(1.5)}>
+        <div style={{ fontSize: 46, fontWeight: 700, color: GREEN, marginTop: qr ? 44 : 70, textShadow: '0 0 30px rgba(34,197,94,.4)', ...part(s.ctaAt ?? 1.3) }}>{s.cta || ''}</div>
+        <div style={part(s.urlAt ?? 1.6)}>
           <span style={{ position: 'relative', overflow: 'hidden', display: 'inline-block', marginTop: 44, padding: '24px 48px', borderRadius: 999, border: '2px solid rgba(34,197,94,.4)', background: 'rgba(34,197,94,.08)',
             fontSize: 40, fontWeight: 600 }}>
             {s.url || 'www.movilidadelectricagt.com'}
-            <span style={{ position: 'absolute', top: 0, bottom: 0, width: 160, left: `${lerp(-30, 130, eio(p(tau, 2.2, 3.2)))}%`, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent)' }} />
+            <span style={{ position: 'absolute', top: 0, bottom: 0, width: 160, left: `${lerp(-30, 130, eio(p(tau, (s.urlAt ?? 1.6) + 0.7, (s.urlAt ?? 1.6) + 1.7)))}%`, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent)' }} />
           </span>
         </div>
       </div>
@@ -294,42 +297,62 @@ const Outro: React.FC<{ s: Scene; tau: number; T: number; spr: Spr; qr?: string 
   );
 };
 
-const Car: React.FC<{ tau: number; dur: number; battery: number }> = ({ tau, dur, battery }) => {
-  const k = Math.min(eo(p(tau, 0, 0.6)), 1 - eo(p(tau, dur - 0.4, dur)));
-  const drive = (1 - eo5(p(tau, 0, 1.4))) * -700;
-  const wheel = (cx: number) => (
-    <g>
-      <circle cx={cx} cy={1150} r={58} fill={BG} stroke="#fff" strokeWidth={9} />
-      <circle cx={cx} cy={1150} r={16} fill="#fff" />
-      <path d={`M ${cx} 1104 L ${cx} 1196 M ${cx - 46} 1150 L ${cx + 46} 1150`} stroke="#fff" strokeWidth={6} transform={`rotate(${tau * 420} ${cx} 1150)`} />
-    </g>
-  );
+// Gancho: mapa nocturno estilizado; estaciones que se encienden y un pin nuevo que cae
+const ROADS = [
+  'M-60 760 C 200 700, 380 820, 560 780 S 900 700, 1140 760',
+  'M-60 1180 C 220 1120, 420 1260, 620 1200 S 940 1120, 1140 1180',
+  'M-60 1540 C 260 1500, 460 1600, 700 1560 S 980 1500, 1140 1540',
+  'M180 560 C 220 820, 140 1100, 220 1360 S 260 1780, 200 1980',
+  'M520 540 C 560 800, 480 1060, 540 1320 S 600 1720, 560 1980',
+  'M880 560 C 840 860, 940 1100, 880 1380 S 820 1760, 900 1980',
+  'M-60 960 L 1140 1020', 'M-60 1380 L 1140 1330', 'M360 540 L 420 1980', 'M720 540 L 680 1980',
+];
+const OLD_PINS = [[240, 840], [700, 760], [880, 1060], [380, 1250], [160, 1500], [620, 1440], [930, 1560], [470, 1700], [820, 1780]];
+const NEW_PIN = [540, 1110];
+
+const MapHook: React.FC<{ tau: number; dur: number; pinAt: number }> = ({ tau, dur, pinAt }) => {
+  const k = Math.min(eo(p(tau, 0, 0.7)), 1 - eo(p(tau, dur - 0.45, dur)));
+  const zoom = 1 + eio(p(tau, 0, dur)) * 0.1;
+  const drop = clamp(tau < pinAt ? 0 : spring({ frame: (tau - pinAt) * 60, fps: 60, config: { damping: 11, stiffness: 160 } }), 0, 1.2);
+  const ring = (d: number) => { const q = p(tau, pinAt + 0.25 + d, pinAt + 1.45 + d); return q > 0 && q < 1 ? q : -1; };
   return (
-    <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, zIndex: 5, ...vis(k) }}>
-      <defs>
-        <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stopColor="#fff7c2" stopOpacity=".55" /><stop offset="1" stopColor="#fff7c2" stopOpacity="0" /></linearGradient>
-        <radialGradient id="ground" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#22c55e" stopOpacity=".3" /><stop offset="1" stopColor="#22c55e" stopOpacity="0" /></radialGradient>
-        <filter id="glowF"><feGaussianBlur stdDeviation="6" /></filter>
-      </defs>
-      <ellipse cx="540" cy="1250" rx="620" ry="260" fill="url(#ground)" />
-      <path d="M-40 1130 Q 160 1010 330 1090 T 700 1060 T 1120 1100 L1120 1180 L-40 1180 Z" fill="#0d2414" />
-      <rect x="-40" y="1178" width="1160" height="6" fill="#1d2a22" />
-      {Array.from({ length: 14 }, (_, i) => <rect key={i} y={1236} width={70} height={8} rx={4} fill="#2b3a31" x={(((i * 120 - tau * 520) % 1680) + 1680) % 1680 - 160} />)}
-      <g transform={`translate(${drive + Math.sin(tau * 9) * 1.2} ${Math.sin(tau * 13) * 1.5})`}>
-        <path d="M 860 1080 L 1250 1020 L 1250 1150 Z" fill="url(#beam)" />
-        <path d="M 210 1150 L 210 1070 Q 215 1040 250 1035 L 380 1020 Q 450 960 520 950 L 690 950 Q 760 955 820 1015 L 880 1030 Q 905 1040 905 1070 L 905 1150"
-          fill="none" stroke="#22c55e" strokeOpacity=".5" strokeWidth={16} filter="url(#glowF)" />
-        <path d="M 210 1150 L 210 1070 Q 215 1040 250 1035 L 380 1020 Q 450 960 520 950 L 690 950 Q 760 955 820 1015 L 880 1030 Q 905 1040 905 1070 L 905 1150"
-          fill="none" stroke="#fff" strokeWidth={9} strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M 210 1150 L 265 1150 M 395 1150 L 690 1150 M 820 1150 L 905 1150" stroke="#fff" strokeWidth={9} strokeLinecap="round" />
-        <rect x="895" y="1060" width="16" height="14" rx="4" fill="#facc15" />
-        <rect x="470" y="1062" width="170" height="64" rx="12" fill="none" stroke="#fff" strokeWidth={7} />
-        <rect x="640" y="1080" width="12" height="28" rx="3" fill="#fff" />
-        <rect x="480" y="1072" width={150 * battery} height="44" rx="6" fill={battery < 0.3 ? '#ef4444' : '#22c55e'} />
-        <path d="M 562 1078 L 545 1100 L 558 1100 L 552 1116 L 572 1092 L 559 1092 Z" fill="#06140a" />
-        {wheel(330)}
-        {wheel(755)}
-      </g>
-    </svg>
+    <div style={{ position: 'absolute', inset: 0, zIndex: 5, ...vis(k) }}>
+      <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, width: 1080, height: 1920, scale: String(zoom), transformOrigin: '50% 58%' }}>
+        <defs>
+          <radialGradient id="mfade" cx=".5" cy=".6" r=".6"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#000" /></radialGradient>
+          <mask id="mmask"><rect width="1080" height="1920" fill="url(#mfade)" /></mask>
+          <filter id="pglow"><feGaussianBlur stdDeviation="10" /></filter>
+        </defs>
+        <g mask="url(#mmask)">
+          {ROADS.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke={i < 6 ? '#1f4d2e' : '#163a23'} strokeWidth={i < 6 ? 14 : 7} strokeLinecap="round"
+              pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - eio(p(tau, 0.05 * i, 0.9 + 0.05 * i))} />
+          ))}
+          {ROADS.slice(0, 6).map((d, i) => (
+            <path key={'c' + i} d={d} fill="none" stroke="#2f7a46" strokeWidth={2} strokeLinecap="round" opacity={0.6}
+              pathLength={1} strokeDasharray="0.04 0.96" strokeDashoffset={-((tau * 0.18 + i * 0.17) % 1)} />
+          ))}
+        </g>
+        {OLD_PINS.map(([x, y], i) => {
+          const q = eo(p(tau, 0.35 + i * 0.07, 0.75 + i * 0.07));
+          return (
+            <g key={i} opacity={q * 0.85}>
+              <circle cx={x} cy={y} r={22} fill="#22c55e" opacity={0.25} filter="url(#pglow)" />
+              <circle cx={x} cy={y} r={11} fill="#22c55e" stroke="#050906" strokeWidth={4} />
+            </g>
+          );
+        })}
+        {[0, 0.45].map((d, i) => { const q = ring(d); return q < 0 ? null : <circle key={i} cx={NEW_PIN[0]} cy={NEW_PIN[1]} r={40 + eo(q) * 230} fill="none" stroke="#22c55e" strokeWidth={6} opacity={(1 - q) * 0.8} />; })}
+        <g opacity={clamp(drop * 3)} transform={`translate(${NEW_PIN[0]} ${NEW_PIN[1] - (1 - drop) * 260}) scale(${0.6 + 0.4 * drop})`}>
+          <ellipse cx={0} cy={6} rx={46} ry={14} fill="#000" opacity={0.5} />
+          <path d="M0 0 C -18 -40, -70 -70, -70 -122 A 70 70 0 1 1 70 -122 C 70 -70, 18 -40, 0 0 Z" fill="#22c55e" stroke="#eafff0" strokeWidth={6} />
+          <circle cx={0} cy={-122} r={44} fill="#0b2a16" />
+          <path d="M6 -150 -16 -118 H -2 L -8 -94 16 -126 H 2 Z" fill="#22c55e" />
+        </g>
+      </svg>
+      <div style={{ position: 'absolute', left: NEW_PIN[0] + 70, top: NEW_PIN[1] - 250, padding: '12px 24px', borderRadius: 999, background: '#22c55e', color: '#04140a', fontSize: 34, fontWeight: 800,
+        transform: `scale(${0.7 + 0.3 * clamp(spring({ frame: (tau - pinAt - 0.35) * 60, fps: 60, config: { damping: 14 } }))})`, transformOrigin: '0 100%',
+        ...vis(tau < pinAt + 0.35 ? 0 : 1) }}>NUEVA</div>
+    </div>
   );
 };

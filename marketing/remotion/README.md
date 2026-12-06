@@ -31,8 +31,17 @@ El MP4 no se sube al repositorio (se le manda a Rafa).
 - Render con `--gl=angle` (ya en `render.mjs`): con el modo gráfico por
   defecto, Chrome a veces repetía el título en mosaico en escenas con el
   teléfono en 3D.
-- Audio: hoy lo sintetiza `../video-kit/audio.py` (sin derechos de terceros).
-  Si hay pistas de ElevenLabs (música/efectos), se ponen en
-  `public/sfx/` y se mezclan en `BrandVideo.tsx`.
+- Audio (ElevenLabs, dic 2026): voz por escena (`"voice": "voz/v1.mp3",
+  "voiceAt": 0.4`, archivos en `marketing/videos/<nombre>/voz/`), música en
+  `public/sfx/<music>` (campo `"music"` del video.json) que baja sola cuando
+  habla la voz, y efectos en `public/sfx/` (whoosh, tap, swish, pop, notify,
+  chime). `render.mjs` los mezcla con ffmpeg. Sin voz ni música, usa
+  `../video-kit/audio.py`. Voz usada: "Rodrigo Zabú" (latinoamericana).
+  Los tiempos de las escenas se ajustan a lo que dura cada frase.
+- Gancho: `"type": "hook"` dibuja un mapa nocturno con estaciones y un pin
+  "NUEVA" que cae en `"pinAt"` (s). El carro del kit viejo ya no se usa.
+- Capas con `"anim": "none"` o repetidas de la escena anterior se muestran
+  sin fundido (así el chat no parpadea entre escenas).
+- Sin giros 3D en el teléfono: Chrome dibujaba bloques grises y perdía capas.
 - Licencia de Remotion: gratis para personas y empresas de hasta 3
   empleados (https://www.remotion.dev/docs/license).

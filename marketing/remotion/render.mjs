@@ -30,9 +30,41 @@ function cues(scenes) {
     });
     (s.pulses || []).forEach((k) => out.push({ t: acc + k.t0, type: 'boop' }));
     if (s.type === 'outro') out.push({ t: acc + 0.3, type: 'chime' });
+    if (s.type === 'hook' && s.pinAt != null) out.push({ t: acc + s.pinAt, type: 'pop' });
+    if (s.notify) out.push({ t: acc + s.notify.t0, type: 'notify' });
     acc += s.dur;
   });
   return { total: acc, cues: out };
+}
+
+// Mezcla con ElevenLabs (dic 2026): voz por escena ("voice"/"voiceAt"), música
+// (public/sfx/<music>) que baja sola cuando habla la voz, y efectos de public/sfx.
+const SFX = { whoosh: ['whoosh', 0.35], tap: ['tap', 0.6], swish: ['swish', 0.45], pop: ['pop', 0.5], boop: ['pop', 0.4],
+  notify: ['notify', 0.55], success: ['chime', 0.45], chime: ['chime', 0.7] };
+function mixAudio(v, src, { total, cues }, out) {
+  const args = ['-loglevel', 'error', '-y'];
+  const f = []; let n = 0;
+  const music = v.music ? path.join(HERE, 'public/sfx', v.music) : null;
+  if (music) { args.push('-i', music); n++; }
+  const vox = []; let acc = 0;
+  for (const s of v.scenes) { if (s.voice) vox.push({ file: path.join(src, s.voice), t: acc + (s.voiceAt ?? 0.3) }); acc += s.dur; }
+  vox.forEach((x) => args.push('-i', x.file));
+  const fx = cues.filter((c) => SFX[c.type]);
+  fx.forEach((c) => args.push('-i', path.join(HERE, 'public/sfx', SFX[c.type][0] + '.mp3')));
+  const ms = (t) => Math.max(0, Math.round(t * 1000));
+  const vi = vox.map((x, i) => { f.push(`[${n + i}]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms(x.t)}|${ms(x.t)},volume=1.0[v${i}]`); return `[v${i}]`; });
+  const fi = fx.map((c, i) => { f.push(`[${n + vox.length + i}]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms(c.t)}|${ms(c.t)},volume=${SFX[c.type][1]}[x${i}]`); return `[x${i}]`; });
+  const parts = [];
+  if (vi.length) { f.push(`${vi.join('')}amix=inputs=${vi.length}:normalize=0,asplit=2[vox][vsc]`); parts.push('[vox]'); }
+  if (music) {
+    f.push(`[0]aresample=48000,aformat=channel_layouts=stereo,volume=0.55,afade=t=in:d=1.2,afade=t=out:st=${(total - 2.5).toFixed(2)}:d=2.5[m0]`);
+    if (vi.length) { f.push('[m0][vsc]sidechaincompress=threshold=0.015:ratio=6:attack=20:release=450:makeup=1[m]'); parts.push('[m]'); }
+    else parts.push('[m0]');
+  } else if (vi.length) f.push('[vsc]anullsink');
+  if (fi.length) { f.push(`${fi.join('')}amix=inputs=${fi.length}:normalize=0[fx]`); parts.push('[fx]'); }
+  f.push(`${parts.join('')}amix=inputs=${parts.length}:normalize=0,apad,atrim=0:${total.toFixed(3)}[out]`);
+  args.push('-filter_complex', f.join(';'), '-map', '[out]', '-ar', '48000', '-ac', '2', out);
+  execFileSync('ffmpeg', args, { stdio: 'inherit' });
 }
 
 async function sync(only) {
@@ -49,7 +81,8 @@ async function sync(only) {
       if (fs.existsSync(path.join(src, 'img'))) fs.cpSync(path.join(src, 'img'), path.join(dst, 'img'), { recursive: true });
       const c = cues(v.scenes);
       fs.writeFileSync(path.join(dst, 'cues.json'), JSON.stringify(c));
-      execFileSync('python3', ['-I', AUDIO_PY, path.join(dst, 'cues.json'), path.join(dst, 'audio.wav')], { stdio: 'inherit' });
+      if (v.scenes.some((s) => s.voice) || v.music) mixAudio(v, src, c, path.join(dst, 'audio.wav'));
+      else execFileSync('python3', ['-I', AUDIO_PY, path.join(dst, 'cues.json'), path.join(dst, 'audio.wav')], { stdio: 'inherit' });
     }
     if (fs.existsSync(path.join(dst, 'audio.wav'))) v.audio = 'audio.wav';
     // Código QR en el cierre: "qrUrl" en la escena outro (p. ej. .../comunidad/video)

@@ -118,3 +118,12 @@ Se mantienen colores, letra, estructura y cierre; cambia la ejecución:
   dirección web.
 - Herramienta: `marketing/remotion/` (ver su README). El video-kit viejo
   queda como respaldo.
+
+### Versión 3 (6 dic 2026, pedido de Rafa: "agrega voces", "sube el nivel")
+
+- **Con voz**: narración en español latino (ElevenLabs), una frase por
+  escena; las animaciones siguen a la voz. Reemplaza la regla "sin voz".
+- **Música y efectos de ElevenLabs** (la música baja sola bajo la voz).
+- El gancho ya no usa el carro (parecía ir en reversa): mapa nocturno con
+  estaciones encendiéndose y un pin "NUEVA" que cae, más una notificación.
+- Teléfono sin giro 3D (provocaba fallas de dibujo); flota suave en plano.
