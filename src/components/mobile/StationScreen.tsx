@@ -60,13 +60,17 @@ export default function StationScreen({ station, backLabel, onBack, onShowOnMap 
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   async function share() {
     const url = `${window.location.origin}/?estacion=${encodeURIComponent(station.id)}`;
-    const text = `${station.name} · estación de carga en EV Guatemala`;
+    // Al final va la invitación a la comunidad de WhatsApp (dic 2026): quien
+    // comparte decide a quién se lo manda. Todo va en el texto, con el enlace
+    // de la estación primero, para que la vista previa sea la de la estación.
+    const community = `${window.location.origin}/comunidad/compartir`;
+    const text = `${station.name} · estación de carga en EV Guatemala\n${url}\n\n📢 Novedades de estaciones de carga: ${community}`;
     if (navigator.share) {
-      try { await navigator.share({ title: station.name, text, url }); } catch { /* lo canceló */ }
+      try { await navigator.share({ title: station.name, text }); } catch { /* lo canceló */ }
       return;
     }
     try {
-      await navigator.clipboard.writeText(`${text}\n${url}`);
+      await navigator.clipboard.writeText(text);
       setShareMsg('Enlace copiado');
     } catch {
       window.prompt('Copia este enlace:', url);

@@ -48,7 +48,8 @@ salen solos.
 
     { "type": "outro", "dur": 5.6,
       "tagline": "Comparte estaciones.\nCuenta cómo las encontraste.",
-      "cta": "Así nos ayudamos entre todos." }
+      "cta": "Así nos ayudamos entre todos.",
+      "url": "www.movilidadelectricagt.com/comunidad" }   // opcional; por defecto el dominio
   ]
 }
 ```
