@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store/useStore';
+import { WHATSAPP_DISPLAY, whatsappChatUrl } from '../config/community';
 
 export default function ContactAdminModal() {
   const { setContactAdminModalOpen } = useStore();
@@ -66,6 +67,16 @@ export default function ContactAdminModal() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="px-6 py-5 space-y-3">
+            <a
+              href={whatsappChatUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 w-full py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-xl transition-colors"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z" /></svg>
+              Escríbenos por WhatsApp
+            </a>
+            <p className="text-center text-xs text-gray-400">{WHATSAPP_DISPLAY} · o déjanos un mensaje aquí abajo</p>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Nombre <span className="font-normal text-gray-400">(opcional)</span></label>
               <input
@@ -73,7 +84,6 @@ export default function ContactAdminModal() {
                 value={name}
                 onChange={e => setName(e.target.value)}
                 placeholder="Tu nombre"
-                autoFocus
                 className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-green-400"
               />
             </div>

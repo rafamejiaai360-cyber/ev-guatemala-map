@@ -888,8 +888,11 @@ abre **una sola vez por dispositivo** justo después de crear cuenta
 (`registerUser` pide `sheetRequest: 'community'` salvo que venga a aportar una
 estación; `localStorage.ev_wa_community_prompt`). Sin migración. Fotos de
 perfil de la línea en `marketing/perfil-whatsapp/` (la elegida:
-`foto-perfil-final-pin-mapa.png`). Pendiente: el número de WhatsApp Business
-para un botón directo en "Contáctanos".
+`foto-perfil-final-pin-mapa.png`). Número de la línea: +502 4525-9159
+(`WHATSAPP_NUMBER` en el mismo archivo): botón verde "Escríbenos por WhatsApp"
+arriba del formulario de "Contáctanos" (`ContactAdminModal.tsx`, abre
+`wa.me` con un saludo ya escrito; el formulario sigue abajo) y mencionado en
+términos y privacidad como vía de contacto.
 
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"

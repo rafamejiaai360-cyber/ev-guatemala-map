@@ -14,3 +14,10 @@ export function shouldOfferCommunity(): boolean {
 export function markCommunityOffered() {
   try { localStorage.setItem(COMMUNITY_SEEN_KEY, '1'); } catch { /* sin almacenamiento */ }
 }
+
+// Línea de WhatsApp Business de la app (dic 2026), para "Contáctanos".
+export const WHATSAPP_NUMBER = '50245259159';
+export const WHATSAPP_DISPLAY = '+502 4525-9159';
+export function whatsappChatUrl(text = 'Hola, te escribo desde movilidadelectricagt.com') {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
