@@ -10,14 +10,14 @@ sus videos de referencia ("modo ruta" y "¿dónde cargo?"). No improvisar otro.
 
 1. Leer `marketing/estilo-videos.md` (colores, letra, estructura, audio,
    dominio). Es obligatorio seguirla.
-2. Usar la plantilla `marketing/video-kit/` (ver su `README.md`): una
+2. Usar el motor de Remotion `marketing/remotion/` (ver su `README.md`, desde dic 2026; el `marketing/video-kit/` viejo queda de respaldo) con el mismo formato de la plantilla `marketing/video-kit/` (ver su `README.md`): una
    carpeta nueva en `marketing/videos/<nombre>/` con `video.json` y capturas
    reales de la app en `img/`. Tomar `marketing/videos/compartir-y-reportar/`
    como ejemplo. No escribir un motor nuevo ni cambiar el estilo del kit sin
    que Rafa lo pida.
 3. Historia: gancho → pasos → confianza → cierre. Solo afirmar lo que la app
    hace de verdad (revisar `CLAUDE.md`).
-4. Revisar `render.cjs --preview` (títulos de máximo 2 líneas, nada tapado)
+4. Revisar `node render.mjs <nombre> --stills` (o `render.cjs --preview` en el kit viejo) (títulos de máximo 2 líneas, nada tapado)
    antes del render final.
 5. Mandarle el MP4 a Rafa con SendUserFile. **No publicarlo en ningún
    lado**: él lo sube. El MP4 no se guarda en el repositorio (.gitignore).

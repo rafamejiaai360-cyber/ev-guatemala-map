@@ -34,7 +34,7 @@ gancho → pasos → confianza → cierre con logo + www.movilidadelectricagt.co
 música electrónica pareja sin voz. Guía completa:
 `marketing/estilo-videos.md`. Plantilla: `marketing/video-kit/` (un video =
 `marketing/videos/<nombre>/video.json` + capturas; `render.cjs` arma el MP4).
-Skill del proyecto: `.claude/skills/videos-marca`. Nada de confeti ni efectos
+Skill del proyecto: `.claude/skills/videos-marca`. **Desde el 6 dic 2026 los videos se hacen con Remotion** (`marketing/remotion/`, mismo `video.json`, 60 cps, teléfono 3D, QR en el cierre; Rafa pidió subir la calidad al máximo sin atarse al estilo anterior). Nada de confeti ni efectos
 llamativos (Rafa los pidió quitar: "restan elegancia"). Los MP4 no se suben al
 repo; se le mandan a Rafa y él los publica.
 

@@ -101,3 +101,20 @@ dominio abajo. Se puede sacar un cuadro del mismo video
 ## Dominio
 
 Siempre **www.movilidadelectricagt.com** (nunca la dirección `workers.dev`).
+
+## Versión 2 con Remotion (6 dic 2026, pedido de Rafa: "mejora la calidad al máximo")
+
+Se mantienen colores, letra, estructura y cierre; cambia la ejecución:
+
+- **60 cuadros por segundo**, cuadros sin pérdida y H.264 CRF 16.
+- Teléfono **realista**: marco metálico con degradado, botones laterales,
+  reflejo de vidrio que barre al entrar, entra con giro 3D y queda flotando
+  muy leve. Sombra debajo.
+- Fondo: dos luces verdes que se mueven lento + viñeta en los bordes.
+- Títulos con **resorte** (suben y se enfocan); la palabra verde con brillo.
+- Contornos de lo que se toca **se dibujan** alrededor; toque con doble onda.
+- Gancho: **notificación del teléfono** ("Nueva estación en el mapa").
+- Cierre: logo con anillos, **código QR** opcional y brillo que cruza la
+  dirección web.
+- Herramienta: `marketing/remotion/` (ver su README). El video-kit viejo
+  queda como respaldo.
