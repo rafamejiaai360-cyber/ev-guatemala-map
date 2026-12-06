@@ -2975,7 +2975,7 @@ async function handleDeleteStation(stationId: string, request: Request, env: Env
 // prueba de que la persona aceptó el aviso. Al cambiar el texto de
 // public/terminos.html o del aviso en src/components/TermsNotice.tsx, subir
 // esta versión (y la de TermsNotice.tsx).
-const TERMS_VERSION = '2026-10-09';
+const TERMS_VERSION = '2026-12-06';
 type TermsContext = 'register' | 'request_use' | 'host_station' | 'identity';
 
 async function recordTermsAcceptance(env: Env, email: string, context: TermsContext, ref: string | null): Promise<void> {

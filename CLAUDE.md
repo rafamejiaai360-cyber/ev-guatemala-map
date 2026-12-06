@@ -892,7 +892,14 @@ perfil de la línea en `marketing/perfil-whatsapp/` (la elegida:
 (`WHATSAPP_NUMBER` en el mismo archivo): botón verde "Escríbenos por WhatsApp"
 arriba del formulario de "Contáctanos" (`ContactAdminModal.tsx`, abre
 `wa.me` con un saludo ya escrito; el formulario sigue abajo) y mencionado en
-términos y privacidad como vía de contacto.
+términos y privacidad como vía de contacto. Textos legales completados el
+mismo día: privacidad suma fila "Lo que nos escribes", secciones "Si nos
+escribes por WhatsApp", "Servicios de terceros" (Cloudflare, WhatsApp/Meta,
+Telegram, Nominatim) y "Contacto"; términos suma "8. Comunidad y atención por
+WhatsApp" (línea oficial única, reglas de convivencia, no es línea de
+emergencias, aviso antifraude: nunca pedimos contraseña/códigos/pagos/DPI por
+WhatsApp). `TERMS_VERSION` subió a `2026-12-06` (solo cambia la versión que se
+guarda en cada aceptación nueva; nadie tiene que volver a aceptar).
 
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
