@@ -1222,6 +1222,8 @@ function VisitsTab() {
         ))}
       </div>
 
+      <CommunityClicksCard />
+
       <div className="bg-white rounded-xl border border-gray-200 px-4 py-4 mb-6">
         <p className="text-xs font-medium text-gray-700 mb-3">Visitas por día (últimos 30 días, hora de Guatemala)</p>
         {stats.daily.length === 0 ? (
@@ -1319,6 +1321,58 @@ function VisitsTab() {
         proveedor de internet en vez de la del usuario exacto. Las visitas de antes del 19 de agosto de 2026 no tienen
         esta información registrada.
       </p>
+    </div>
+  );
+}
+
+// Comunidad de WhatsApp (dic 2026): cuántas veces tocaron un enlace a la
+// comunidad (botones de la app, QR, videos, mensajes compartidos). Es un
+// clic, no un miembro nuevo: cuántos entraron de verdad lo dice WhatsApp.
+const COMMUNITY_SOURCE_LABEL: Record<string, string> = {
+  perfil: 'Perfil', actividad: 'Actividad', invitacion: 'Invitación automática', registro: 'Al crear cuenta',
+  contacto: 'Contáctanos', compartir: 'Estación compartida', qr: 'Código QR', video: 'Video', enlace: 'Enlace directo',
+};
+interface CommunityStats { total: number; today: number; last7Days: number; last30Days: number; bySource: { source: string; count: number }[] }
+
+function CommunityClicksCard() {
+  const { authToken } = useStore();
+  const [stats, setStats] = useState<CommunityStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    fetch('/api/community-clicks', { headers: { Authorization: `Bearer ${authToken}` } })
+      .then(async r => {
+        if (!r.ok) { const e = await r.json().catch(() => ({})) as { error?: string }; throw new Error(e.error ?? `Error ${r.status}`); }
+        return r.json() as Promise<CommunityStats>;
+      })
+      .then(setStats)
+      .catch(e => setError(e instanceof Error ? e.message : 'Error'));
+  }, [authToken]);
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 px-4 py-4 mb-6">
+      <p className="text-xs font-medium text-gray-700 mb-1">Comunidad de WhatsApp · clics en "Unirme"</p>
+      <p className="text-[11px] text-gray-400 mb-3">Cuántas veces abrieron el enlace (no cuántos entraron: eso lo ves en WhatsApp). Sin datos de quién.</p>
+      {error ? <p className="text-xs text-gray-400">{error}</p> : !stats ? <p className="text-xs text-gray-400">Cargando…</p> : (
+        <>
+          <div className="grid grid-cols-4 gap-2 mb-3">
+            {[['Hoy', stats.today], ['7 días', stats.last7Days], ['30 días', stats.last30Days], ['Total', stats.total]].map(([l, v]) => (
+              <div key={l} className="text-center">
+                <div className="text-lg font-semibold text-gray-900">{Number(v).toLocaleString('es-GT')}</div>
+                <div className="text-[11px] text-gray-400">{l}</div>
+              </div>
+            ))}
+          </div>
+          {stats.bySource.length === 0 ? <p className="text-xs text-gray-400 text-center py-2">Todavía nadie ha tocado el enlace</p> : (
+            <div className="space-y-1.5">
+              {stats.bySource.map(r => (
+                <div key={r.source} className="flex items-center justify-between text-xs">
+                  <span className="text-gray-600">{COMMUNITY_SOURCE_LABEL[r.source] ?? r.source}</span>
+                  <span className="font-medium text-gray-900">{r.count.toLocaleString('es-GT')}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

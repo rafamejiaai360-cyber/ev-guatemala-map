@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore, vehicleFilterActive } from '../../store/useStore';
 import type { ChargerStation, StationType } from '../../types';
@@ -9,7 +9,7 @@ import StationCard from './StationCard';
 import { RouteAlertCard, RouteModeBar } from './RouteMode';
 import { useRouteMode } from './routeEngine';
 import { CommunityPromo, CommunitySheetContent, HostPromo, HostSheetContent, JoinSheetContent } from './Growth';
-import { markCommunityOffered, shouldOfferCommunity } from '../../config/community';
+import { countAppOpen, markCommunityOffered, shouldOfferCommunity, type CommunitySource } from '../../config/community';
 import IdentityVerifyModal from '../IdentityVerifyModal';
 import VerifiedBadge from '../VerifiedBadge';
 import { MyStationsSection, StaleStatusSheetContent } from './MyStations';
@@ -58,6 +58,7 @@ export default function MobileShell() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailFrom, setDetailFrom] = useState<string>('Mapa');
   const [sheet, setSheet] = useState<'none' | 'aportar' | 'filters' | 'host' | 'community'>('none');
+  const [communitySource, setCommunitySource] = useState<CommunitySource>('invitacion');
   // Hojas pedidas desde fuera (p. ej. el botón de enchufe del mapa).
   useEffect(() => useStore.subscribe((st) => {
     if (!st.sheetRequest) return;
@@ -67,6 +68,7 @@ export default function MobileShell() {
       // Invitación a la comunidad de WhatsApp: una sola vez por dispositivo.
       if (!shouldOfferCommunity()) return;
       markCommunityOffered();
+      setCommunitySource('registro');
     }
     setSheet(req);
   }), []);
@@ -190,6 +192,26 @@ export default function MobileShell() {
   useEffect(() => {
     if (userEmail) void loadMyStations();
   }, [userEmail, loadMyStations]);
+  // Invitación única a la comunidad de WhatsApp para todos (con o sin
+  // cuenta): desde la 2.ª vez que se abre la app en este dispositivo, a los
+  // 8 s y solo si la persona no está en medio de algo (ficha, hoja o
+  // ventana abierta). Si está ocupada, se intenta en la próxima visita.
+  const busyRef = useRef(false);
+  const busy = activeSheet !== 'none' || !!shownDetailId;
+  useEffect(() => { busyRef.current = busy; }, [busy]);
+  useEffect(() => {
+    if (countAppOpen() < 2 || !shouldOfferCommunity()) return;
+    try { if (localStorage.getItem('ev_no_count') === '1') return; } catch { return; }
+    const t = window.setTimeout(() => {
+      const st = useStore.getState();
+      const modalOpen = st.authModalOpen || st.addStationModalOpen || st.profileModalOpen || st.contactAdminModalOpen || st.scanModalOpen;
+      if (busyRef.current || modalOpen || !shouldOfferCommunity()) return;
+      markCommunityOffered();
+      setCommunitySource('invitacion');
+      setSheet('community');
+    }, 8000);
+    return () => window.clearTimeout(t);
+  }, []);
   function closeSheet() {
     if (activeSheet === 'stale') dismissStale();
     setSheet('none');
@@ -386,7 +408,7 @@ export default function MobileShell() {
             <span className="go">{selectedVehicle ? 'Cambiar' : Icon.chevR}</span>
           </button>
           <div className="m-sect">Comunidad</div>
-          <CommunityPromo />
+          <CommunityPromo source="perfil" />
           <HostPromo onOpen={() => setSheet('host')} />
           {isAdmin && (
             <>
@@ -529,7 +551,7 @@ export default function MobileShell() {
       </div>
       <div className={`m-sheet m-scroll${activeSheet === 'community' ? ' on' : ''}`} role="dialog" aria-label="Comunidad de WhatsApp" aria-hidden={activeSheet !== 'community'}>
         <div className="grab" />
-        <CommunitySheetContent onClose={closeSheet} />
+        <CommunitySheetContent source={communitySource} onClose={closeSheet} />
       </div>
     </div>
   );
@@ -636,7 +658,7 @@ function ActivityTab({ onAportar, onHost, onOpen }: { onAportar: () => void; onH
         <span className="go">{Icon.chevR}</span>
       </button>
       <HostPromo onOpen={onHost} />
-      <CommunityPromo />
+      <CommunityPromo source="actividad" />
 
       <div className="m-sect">Ayuda a verificar{userLocation ? ' cerca de ti' : ''}</div>
       {toVerify.length > 0

@@ -901,6 +901,33 @@ emergencias, aviso antifraude: nunca pedimos contraseña/códigos/pagos/DPI por
 WhatsApp). `TERMS_VERSION` subió a `2026-12-06` (solo cambia la versión que se
 guarda en cada aceptación nueva; nadie tiene que volver a aceptar).
 
+**Llegar a todos con la comunidad (6 dic 2026, mismo día, rama
+`claude/nifty-babbage-oy49lj`, en prueba, pendiente de visto bueno de Rafa)**:
+regla de Rafa: llegar a todos sin que él escriba primero desde el número.
+(1) **Invitación única para todos** (con o sin cuenta): MobileShell la abre
+desde la 2.ª vez que se abre la app en el dispositivo (`countAppOpen()`,
+`localStorage.ev_open_count`, una por sesión), a los 8 s, solo si no hay
+ficha, hoja ni ventana abierta (si no, lo intenta en la próxima visita); usa
+la misma marca `ev_wa_community_prompt` que la de "crear cuenta", así que sale
+una sola vez en total; nunca en dispositivos de admin (`ev_no_count`).
+(2) **Dirección corta** `www.movilidadelectricagt.com/comunidad` (y
+`/comunidad/<origen>`): la atiende el Worker (`handleCommunityRedirect`,
+`run_worker_first` en `[assets]` y `[env.staging.assets]`), cuenta el clic y
+redirige con 302 a la comunidad. El enlace de WhatsApp está duplicado en el
+Worker (`WHATSAPP_COMMUNITY_URL`) y en `src/config/community.ts`: si cambia,
+cambiar ambos. Todos los botones de la app pasan por ahí
+(`communityHref(origen)`; `?nc=1` en dispositivos de admin para no contar).
+(3) **Contador**: tabla `community_clicks` (solo fecha y origen: perfil,
+actividad, invitacion, registro, contacto, compartir, qr, video, enlace; sin
+IP). `GET /api/community-clicks` (admin) → tarjeta "Comunidad de WhatsApp" en
+la pestaña Visitas. Las vistas previas por rama no cuentan. Es un clic, no un
+miembro nuevo. **Migración** `docs/migracion-comunidad.sql` — aplicada a
+`ev-guatemala-db-staging` y `ev-guatemala-db` (6 dic 2026, vía MCP) — no
+repetir. (4) **Compartir estación**: el texto ahora lleva el enlace de la
+estación y al final "📢 Novedades de estaciones de carga:
+<origen>/comunidad/compartir" (todo en `text`, sin `url`, para que la vista
+previa sea la de la estación).
+
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
 a usuarios con sesión (admin o normal) — un visitante anónimo no tiene forma

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store/useStore';
-import { WHATSAPP_COMMUNITY_URL, WHATSAPP_DISPLAY, whatsappChatUrl } from '../config/community';
+import { communityHref, WHATSAPP_DISPLAY, whatsappChatUrl } from '../config/community';
 
 export default function ContactAdminModal() {
   const { setContactAdminModalOpen } = useStore();
@@ -78,7 +78,7 @@ export default function ContactAdminModal() {
             </a>
             <p className="text-center text-xs text-gray-400">{WHATSAPP_DISPLAY} · Respondemos lo antes posible</p>
             <a
-              href={WHATSAPP_COMMUNITY_URL}
+              href={communityHref('contacto')}
               target="_blank"
               rel="noopener noreferrer"
               className="block text-center text-xs font-medium text-green-700 hover:underline"

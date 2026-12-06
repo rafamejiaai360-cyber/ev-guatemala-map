@@ -6,6 +6,9 @@ main = "worker/index.ts"
 directory = "./dist"
 not_found_handling = "single-page-application"
 binding = "ASSETS"
+# /comunidad lo atiende el Worker (cuenta el clic y redirige a WhatsApp), no
+# la página de la app.
+run_worker_first = ["/comunidad", "/comunidad/*"]
 
 [vars]
 NOTION_REVIEWS_DB_ID = "e039a369825244ba967182120891954e"
@@ -61,6 +64,7 @@ name = "ev-guatemala-map-staging"
 directory = "./dist"
 not_found_handling = "single-page-application"
 binding = "ASSETS"
+run_worker_first = ["/comunidad", "/comunidad/*"]
 
 [env.staging.vars]
 NOTION_REVIEWS_DB_ID = "e039a369825244ba967182120891954e"

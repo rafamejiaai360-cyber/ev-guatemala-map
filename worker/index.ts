@@ -2127,6 +2127,54 @@ async function handleTrackVisit(request: Request, env: Env, rawBody: string): Pr
   return json({ ok: true });
 }
 
+// ─── Comunidad de WhatsApp (6 dic 2026) ──────────────────────────────────────
+// /comunidad y /comunidad/<origen> redirigen al enlace de la comunidad y
+// cuentan el clic (solo fecha y origen; sin IP). Es la dirección corta para
+// QR, videos y mensajes, y la que usan los botones de la app. Mantener el
+// enlace igual que WHATSAPP_COMMUNITY_URL en src/config/community.ts.
+const WHATSAPP_COMMUNITY_URL = 'https://chat.whatsapp.com/ECd0yei4V891DFz64hX2OX';
+const COMMUNITY_SOURCES = ['perfil', 'actividad', 'invitacion', 'registro', 'contacto', 'compartir', 'qr', 'video'];
+
+function handleCommunityRedirect(url: URL, env: Env, ctx: ExecutionContext): Response {
+  const raw = (url.pathname.split('/')[2] || url.searchParams.get('src') || '').toLowerCase();
+  const source = COMMUNITY_SOURCES.includes(raw) ? raw : 'enlace';
+  // No cuentan: dispositivos de admin (la app agrega ?nc=1) ni las vistas
+  // previas automáticas por rama, que usan la base real.
+  const skip = url.searchParams.has('nc') || /^[^.]+-ev-guatemala-map\./.test(url.hostname);
+  if (!skip && env.DB) {
+    ctx.waitUntil(
+      env.DB.prepare('INSERT INTO community_clicks (source) VALUES (?)').bind(source).run()
+        .then(() => undefined).catch(() => undefined), // sin la tabla, solo no cuenta
+    );
+  }
+  return new Response(null, {
+    status: 302,
+    headers: { Location: WHATSAPP_COMMUNITY_URL, 'Cache-Control': 'no-store' },
+  });
+}
+
+async function handleGetCommunityStats(request: Request, env: Env): Promise<Response> {
+  const requester = await getUserFromToken(request, env);
+  if (!requester || requester.role !== 'admin') return apiError('Solo administradores', 403);
+  if (!env.DB) return apiError('Base de datos no configurada', 503);
+  try {
+    const since = (days: number) => `datetime(created_at, '${GT_OFFSET}') >= datetime('now', '${GT_OFFSET}', '-${days} days', 'start of day')`;
+    const [total, today, last7, last30, bySource] = await Promise.all([
+      env.DB.prepare('SELECT COUNT(*) AS n FROM community_clicks').first<{ n: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) AS n FROM community_clicks WHERE ${since(0)}`).first<{ n: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) AS n FROM community_clicks WHERE ${since(6)}`).first<{ n: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) AS n FROM community_clicks WHERE ${since(29)}`).first<{ n: number }>(),
+      env.DB.prepare('SELECT source, COUNT(*) AS n FROM community_clicks GROUP BY source ORDER BY n DESC').all<{ source: string; n: number }>(),
+    ]);
+    return json({
+      total: total?.n ?? 0, today: today?.n ?? 0, last7Days: last7?.n ?? 0, last30Days: last30?.n ?? 0,
+      bySource: bySource.results.map((r) => ({ source: r.source, count: r.n })),
+    });
+  } catch {
+    return apiError('Falta la tabla community_clicks (docs/migracion-comunidad.sql)', 503);
+  }
+}
+
 async function handleGetVisitStats(request: Request, env: Env): Promise<Response> {
   const requester = await getUserFromToken(request, env);
   if (!requester || requester.role !== 'admin') return apiError('Solo administradores', 403);
@@ -3628,6 +3676,7 @@ export default {
         return json({ ok: true });
       }
       if (path === 'visits' && request.method === 'GET') return handleGetVisitStats(request, env);
+      if (path === 'community-clicks' && request.method === 'GET') return handleGetCommunityStats(request, env);
 
       // Vehículos: catálogo (público) y propuestas (usuarios) / moderación (admin)
       if (path === 'vehicles' && request.method === 'GET') return handleGetVehicles(env);
@@ -3641,6 +3690,10 @@ export default {
       if (vpMatch && request.method === 'POST') return handleResolveVehicleProposal(Number(vpMatch[1]), vpMatch[2] as 'approve' | 'reject', request, env);
 
       return apiError('Ruta no encontrada', 404);
+    }
+
+    if (url.pathname === '/comunidad' || url.pathname.startsWith('/comunidad/')) {
+      return handleCommunityRedirect(url, env, ctx);
     }
 
     return env.ASSETS.fetch(request);

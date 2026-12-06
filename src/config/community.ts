@@ -21,3 +21,26 @@ export const WHATSAPP_DISPLAY = '+502 4525-9159';
 export function whatsappChatUrl(text = 'Hola, te escribo desde movilidadelectricagt.com') {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 }
+
+// Los botones de la app pasan por /comunidad/<origen> (lo atiende el Worker):
+// cuenta el clic, sin datos de quién, y redirige a WHATSAPP_COMMUNITY_URL.
+// Los dispositivos de admin (ev_no_count) agregan ?nc=1 para no contarse.
+export type CommunitySource = 'perfil' | 'actividad' | 'invitacion' | 'registro' | 'contacto' | 'compartir';
+export function communityHref(source: CommunitySource): string {
+  let noCount = false;
+  try { noCount = localStorage.getItem('ev_no_count') === '1'; } catch { /* sin almacenamiento */ }
+  return `/comunidad/${source}${noCount ? '?nc=1' : ''}`;
+}
+
+// Invitación única para TODOS (no solo quien crea cuenta): se ofrece a partir
+// de la 2.ª vez que alguien abre la app en ese dispositivo.
+const OPEN_COUNT_KEY = 'ev_open_count';
+export function countAppOpen(): number {
+  try {
+    if (sessionStorage.getItem('ev_open_counted') === '1') return Number(localStorage.getItem(OPEN_COUNT_KEY) || '0');
+    sessionStorage.setItem('ev_open_counted', '1');
+    const n = Number(localStorage.getItem(OPEN_COUNT_KEY) || '0') + 1;
+    localStorage.setItem(OPEN_COUNT_KEY, String(n));
+    return n;
+  } catch { return 0; }
+}
