@@ -902,7 +902,7 @@ WhatsApp). `TERMS_VERSION` subió a `2026-12-06` (solo cambia la versión que se
 guarda en cada aceptación nueva; nadie tiene que volver a aceptar).
 
 **Llegar a todos con la comunidad (6 dic 2026, mismo día, rama
-`claude/nifty-babbage-oy49lj`, en prueba, pendiente de visto bueno de Rafa)**:
+`claude/nifty-babbage-oy49lj`, probado por Rafa en la vista previa de la rama y publicado en prod el 6 dic 2026 con su visto bueno)**:
 regla de Rafa: llegar a todos sin que él escriba primero desde el número.
 (1) **Invitación única para todos** (con o sin cuenta): MobileShell la abre
 desde la 2.ª vez que se abre la app en el dispositivo (`countAppOpen()`,
