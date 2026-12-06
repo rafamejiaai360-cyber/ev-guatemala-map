@@ -871,6 +871,26 @@ fijo de los paneles) y `--side` (0 al plegar; corre el mapa). Al cambiar se
 dispara `resize` a los 380 ms para que Leaflet recalcule su tamaño. Sin
 migración.
 
+**Comunidad de WhatsApp (6 dic 2026, rama `claude/nifty-babbage-oy49lj`, en
+prueba en la vista previa de la rama, pendiente de visto bueno de Rafa)**: Rafa
+abrió una línea de WhatsApp Business solo para la app y creó una Comunidad
+(grupo "Avisos": solo publica el admin; los miembros no ven los números de los
+demás, el admin sí). Enlace en `src/config/community.ts`
+(`WHATSAPP_COMMUNITY_URL`). **Regla de privacidad**: a la comunidad se entra
+solo por el enlace, por decisión propia. Nunca se agrega a nadie con el
+teléfono que dejó al registrarse: la política de privacidad dice que ese
+teléfono es "para tu cuenta y contactarte sobre tus solicitudes o tu
+cargador" (se agregó la sección "Comunidad de WhatsApp" en
+`public/privacidad.html` diciendo justo eso; no se subió `TERMS_VERSION` porque
+no amplía el uso de datos). En la app: tarjeta `CommunityPromo` (Growth.tsx) en
+Perfil → Comunidad y en Actividad, y la hoja `CommunitySheetContent` que se
+abre **una sola vez por dispositivo** justo después de crear cuenta
+(`registerUser` pide `sheetRequest: 'community'` salvo que venga a aportar una
+estación; `localStorage.ev_wa_community_prompt`). Sin migración. Fotos de
+perfil de la línea en `marketing/perfil-whatsapp/` (la elegida:
+`foto-perfil-final-pin-mapa.png`). Pendiente: el número de WhatsApp Business
+para un botón directo en "Contáctanos".
+
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
 a usuarios con sesión (admin o normal) — un visitante anónimo no tiene forma

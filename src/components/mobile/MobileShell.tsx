@@ -8,7 +8,8 @@ import StationScreen from './StationScreen';
 import StationCard from './StationCard';
 import { RouteAlertCard, RouteModeBar } from './RouteMode';
 import { useRouteMode } from './routeEngine';
-import { HostPromo, HostSheetContent, JoinSheetContent } from './Growth';
+import { CommunityPromo, CommunitySheetContent, HostPromo, HostSheetContent, JoinSheetContent } from './Growth';
+import { markCommunityOffered, shouldOfferCommunity } from '../../config/community';
 import IdentityVerifyModal from '../IdentityVerifyModal';
 import VerifiedBadge from '../VerifiedBadge';
 import { MyStationsSection, StaleStatusSheetContent } from './MyStations';
@@ -56,12 +57,18 @@ export default function MobileShell() {
   const [mode, setMode] = useState<'map' | 'list'>('map');
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailFrom, setDetailFrom] = useState<string>('Mapa');
-  const [sheet, setSheet] = useState<'none' | 'aportar' | 'filters' | 'host'>('none');
+  const [sheet, setSheet] = useState<'none' | 'aportar' | 'filters' | 'host' | 'community'>('none');
   // Hojas pedidas desde fuera (p. ej. el botón de enchufe del mapa).
   useEffect(() => useStore.subscribe((st) => {
     if (!st.sheetRequest) return;
-    setSheet(st.sheetRequest);
+    const req = st.sheetRequest;
     st.setSheetRequest(null);
+    if (req === 'community') {
+      // Invitación a la comunidad de WhatsApp: una sola vez por dispositivo.
+      if (!shouldOfferCommunity()) return;
+      markCommunityOffered();
+    }
+    setSheet(req);
   }), []);
   // La invitación a crear cuenta (JoinSheet) se muestra cuando algo la pide
   // (guardar, aportar sin cuenta, 3.ª ficha) y tiene prioridad sobre las demás.
@@ -379,6 +386,7 @@ export default function MobileShell() {
             <span className="go">{selectedVehicle ? 'Cambiar' : Icon.chevR}</span>
           </button>
           <div className="m-sect">Comunidad</div>
+          <CommunityPromo />
           <HostPromo onOpen={() => setSheet('host')} />
           {isAdmin && (
             <>
@@ -519,6 +527,10 @@ export default function MobileShell() {
         <div className="grab" />
         <HostSheetContent onStart={() => startAdd('residential')} onClose={closeSheet} />
       </div>
+      <div className={`m-sheet m-scroll${activeSheet === 'community' ? ' on' : ''}`} role="dialog" aria-label="Comunidad de WhatsApp" aria-hidden={activeSheet !== 'community'}>
+        <div className="grab" />
+        <CommunitySheetContent onClose={closeSheet} />
+      </div>
     </div>
   );
 }
@@ -624,6 +636,7 @@ function ActivityTab({ onAportar, onHost, onOpen }: { onAportar: () => void; onH
         <span className="go">{Icon.chevR}</span>
       </button>
       <HostPromo onOpen={onHost} />
+      <CommunityPromo />
 
       <div className="m-sect">Ayuda a verificar{userLocation ? ' cerca de ti' : ''}</div>
       {toVerify.length > 0

@@ -217,6 +217,7 @@
 .m-host-promo { margin-top: 10px; }
 .m-join-mark { width: 52px; height: 52px; border-radius: 16px; background: var(--green); display: grid; place-items: center; margin: 6px auto 12px; }
 .m-join-mark.b { background: var(--blue); }
+.m-join-mark.wa svg { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .m-join-mark svg { width: 26px; height: 26px; fill: #fff; }
 .m-join-mark.b svg { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .m-sheet .m-join-h { text-align: center; }
