@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import type { JoinContext } from '../../store/useStore';
 import { Icon } from './shared';
-import { communityHref, markCommunityOffered, type CommunitySource } from '../../config/community';
+import { communityHref, markCommunityOffered, trackCommunityPrompt, type CommunitySource } from '../../config/community';
 
 // Crecimiento de la comunidad (oct 2026): invitación a crear cuenta en el
 // momento útil (JoinSheet) y página "Comparte tu cargador" para que más dueños
@@ -96,6 +97,8 @@ const COMMUNITY_POINTS: { b: string; s: string }[] = [
 ];
 
 export function CommunitySheetContent({ source, onClose }: { source: CommunitySource; onClose: () => void }) {
+  // Se cuenta que la invitación se vio (una vez por aparición).
+  useEffect(() => { trackCommunityPrompt('shown'); }, []);
   return (
     <>
       <div className="m-join-mark wa">{Icon.megaphone}</div>
@@ -106,8 +109,8 @@ export function CommunitySheetContent({ source, onClose }: { source: CommunitySo
           <li key={x.b}><span className="ic n">{i + 1}</span><span><b>{x.b}</b><small>{x.s}</small></span></li>
         ))}
       </ul>
-      <a className="m-btn primary m-join-go" href={communityHref(source)} target="_blank" rel="noopener noreferrer" onClick={onClose}>Unirme en WhatsApp</a>
-      <button type="button" className="m-cancel" onClick={onClose}>Ahora no</button>
+      <a className="m-btn primary m-join-go" href={communityHref(source)} target="_blank" rel="nofollow noopener noreferrer" onClick={onClose}>Unirme en WhatsApp</a>
+      <button type="button" className="m-cancel" onClick={() => { trackCommunityPrompt('dismissed'); onClose(); }}>Ahora no</button>
     </>
   );
 }
@@ -115,7 +118,7 @@ export function CommunitySheetContent({ source, onClose }: { source: CommunitySo
 /** Tarjeta para unirse a la comunidad de WhatsApp (Perfil, Actividad). */
 export function CommunityPromo({ source }: { source: CommunitySource }) {
   return (
-    <a className="m-cta m-host-promo" href={communityHref(source)} target="_blank" rel="noopener noreferrer" onClick={markCommunityOffered}>
+    <a className="m-cta m-host-promo" href={communityHref(source)} target="_blank" rel="nofollow noopener noreferrer" onClick={markCommunityOffered}>
       <span className="ic">{Icon.megaphone}</span>
       <span><b>Únete a la comunidad en WhatsApp</b><small>Novedades y estaciones nuevas. Tu número queda privado</small></span>
       <svg className="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>

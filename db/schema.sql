@@ -292,3 +292,14 @@ CREATE TABLE IF NOT EXISTS community_clicks (
   source TEXT NOT NULL                          -- perfil | actividad | invitacion | registro | contacto | compartir | qr | video | enlace
 );
 CREATE INDEX IF NOT EXISTS idx_community_clicks_created ON community_clicks(created_at);
+
+-- ============================================================
+-- Invitación a la comunidad (8 dic 2026): cuántas veces se VIO la hoja
+-- "Únete a la comunidad" y cuántas tocaron "Ahora no". Solo fecha y tipo.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS community_prompt (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  kind TEXT NOT NULL                            -- shown | dismissed
+);
+CREATE INDEX IF NOT EXISTS idx_community_prompt_created ON community_prompt(created_at);

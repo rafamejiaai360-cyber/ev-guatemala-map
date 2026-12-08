@@ -1,3 +1,5 @@
+import { isAutomatedClient } from '../utils/realVisitor';
+
 // Comunidad de WhatsApp de EV Guatemala (dic 2026): solo avisos, publica el
 // admin. Los miembros no ven los números de los demás. Se entra por este
 // enlace, por decisión propia: nunca se agrega a nadie con el teléfono que
@@ -20,6 +22,19 @@ export const WHATSAPP_NUMBER = '50245259159';
 export const WHATSAPP_DISPLAY = '+502 4525-9159';
 export function whatsappChatUrl(text = 'Hola, te escribo desde movilidadelectricagt.com') {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
+
+// Cuántas veces se VIO la invitación y cuántas tocaron "Ahora no" (8 dic
+// 2026), para compararlo con los clics en "Unirme". Sin datos de quién. No
+// cuentan dispositivos de admin ni robots.
+export function trackCommunityPrompt(event: 'shown' | 'dismissed') {
+  try {
+    if (localStorage.getItem('ev_no_count') === '1' || isAutomatedClient()) return;
+    const body = JSON.stringify({ event });
+    if (!navigator.sendBeacon?.('/api/community-prompt', new Blob([body], { type: 'application/json' }))) {
+      fetch('/api/community-prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    }
+  } catch { /* nunca rompe la app */ }
 }
 
 // Los botones de la app pasan por /comunidad/<origen> (lo atiende el Worker):

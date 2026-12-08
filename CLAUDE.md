@@ -928,6 +928,33 @@ estación y al final "📢 Novedades de estaciones de carga:
 <origen>/comunidad/compartir" (todo en `text`, sin `url`, para que la vista
 previa sea la de la estación).
 
+**Error del 6 dic 2026 (corregido el mismo día)**: `run_worker_first` con una
+lista (`["/comunidad", ...]`) hace que SOLO esas rutas lleguen al Worker; todo
+lo demás lo sirve la app (index.html). Sin `"/api/*"` en la lista se cayó toda
+la API en producción ~1 h (sin login, panel ni datos). Hoy la lista es
+`["/api/*", "/comunidad", "/comunidad/*"]`. Antes de publicar un cambio en
+`wrangler.toml`, probar en la vista previa que `/api/auth/login` responda JSON.
+
+**Solo personas en los contadores (8 dic 2026, rama
+`claude/nifty-babbage-oy49lj`, en prueba, pendiente de visto bueno de Rafa)**:
+el 7 dic un robot de Google (Des Moines, Iowa) "tocó" Perfil e Invitación y
+las vistas previas de WhatsApp sumaban clics. `isAutomated()` en el Worker
+descarta (sin guardar nada) por User-Agent (`BOT_UA_RE`: buscadores, vistas
+previas, scripts, navegadores automáticos), por `Sec-Purpose` prefetch/
+prerender y por red de centro de datos (`DATACENTER_ASNS`: Google, Microsoft,
+Amazon, Meta, nubes; NO las de iCloud Private Relay). Aplica a `POST
+/api/visits`, `/comunidad` y `POST /api/community-prompt`. En el navegador,
+`src/utils/realVisitor.ts` (`isAutomatedClient`, `whenVisible`) no manda la
+visita si es automatizado ni hasta que la página está a la vista. Enlaces a
+la comunidad con `rel="nofollow"` y `public/robots.txt` (Disallow /comunidad,
+/api/, /admin). Nuevo: tabla `community_prompt` (`shown`/`dismissed`, solo
+fecha) — la hoja de invitación cuenta cuando se ve y "Ahora no"; la tarjeta
+"Comunidad" de Visitas muestra La vieron / Unirme / Ahora no (30 días).
+**Migración** `docs/migracion-comunidad-invitacion.sql` — aplicada a
+`ev-guatemala-db-staging` y `ev-guatemala-db` (8 dic 2026, vía MCP) — no
+repetir. Visitas de antes del 8 dic pueden incluir robots (no se pueden
+separar: no se guarda nada que lo permita).
+
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
 a usuarios con sesión (admin o normal) — un visitante anónimo no tiene forma

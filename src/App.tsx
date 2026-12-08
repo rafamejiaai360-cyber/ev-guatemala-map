@@ -7,6 +7,7 @@ import ProfileModal from './components/ProfileModal';
 import ContactAdminModal from './components/ContactAdminModal';
 import MobileShell from './components/mobile/MobileShell';
 import { useStore } from './store/useStore';
+import { isAutomatedClient, whenVisible } from './utils/realVisitor';
 
 const isAdminPanel = window.location.pathname === '/admin';
 // Enlace directo a una estación (/?estacion=<id>, p. ej. el botón "Mapa" del
@@ -61,11 +62,17 @@ export default function App() {
         const { isAdminAuthenticated, currentUser } = useStore.getState();
         if (isAdminAuthenticated || currentUser?.role === 'admin') return;
         try { if (localStorage.getItem('ev_no_count') === '1') return; } catch { /* sin almacenamiento */ }
-        fetch('/api/visits', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...(coords ?? {}), geoError: coords ? undefined : reason }),
-        }).catch(() => {});
+        // Solo personas reales (8 dic 2026): ni robots/navegadores
+        // automáticos ni páginas precargadas que nadie llegó a ver. El Worker
+        // vuelve a filtrar (isAutomated).
+        if (isAutomatedClient()) return;
+        whenVisible(() => {
+          fetch('/api/visits', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...(coords ?? {}), geoError: coords ? undefined : reason }),
+          }).catch(() => {});
+        });
       });
     }
   }, []);
