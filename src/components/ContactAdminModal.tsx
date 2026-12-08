@@ -80,7 +80,7 @@ export default function ContactAdminModal() {
             <a
               href={communityHref('contacto')}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="nofollow noopener noreferrer"
               className="block text-center text-xs font-medium text-green-700 hover:underline"
             >
               ¿Quieres enterarte de las novedades? Únete a la comunidad ›

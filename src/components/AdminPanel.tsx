@@ -1313,7 +1313,9 @@ function VisitsTab() {
       )}
 
       <p className="text-xs text-gray-400 mt-3">
-        Se cuenta cada carga del mapa público (no incluye el panel de admin). El navegador le pide, de forma opcional,
+        Se cuenta cada carga del mapa público hecha por una persona: no incluye el panel de admin, tus dispositivos de
+        admin, ni robots o buscadores (Google, vistas previas de WhatsApp/Facebook, servidores; filtro activo desde el
+        8 de diciembre de 2026 — antes de esa fecha pueden estar mezclados). El navegador le pide, de forma opcional,
         permiso de ubicación al visitante — si lo acepta, se usa esa ubicación real; si lo rechaza o lo ignora, el mapa
         funciona exactamente igual y se usa una aproximación por IP (Cloudflare) en su lugar. En ningún caso se guardan
         coordenadas exactas, IP, ni ningún otro dato que identifique a quien visita — solo el nombre del país/departamento/
@@ -1332,7 +1334,11 @@ const COMMUNITY_SOURCE_LABEL: Record<string, string> = {
   perfil: 'Perfil', actividad: 'Actividad', invitacion: 'Invitación automática', registro: 'Al crear cuenta',
   contacto: 'Contáctanos', compartir: 'Estación compartida', qr: 'Código QR', video: 'Video', enlace: 'Enlace directo',
 };
-interface CommunityStats { total: number; today: number; last7Days: number; last30Days: number; bySource: { source: string; count: number }[] }
+interface PromptCount { total: number; last30Days: number; last7Days: number }
+interface CommunityStats {
+  total: number; today: number; last7Days: number; last30Days: number; bySource: { source: string; count: number }[];
+  prompt?: { shown: PromptCount; dismissed: PromptCount; joined: PromptCount } | null;
+}
 
 function CommunityClicksCard() {
   const { authToken } = useStore();
@@ -1350,7 +1356,7 @@ function CommunityClicksCard() {
   return (
     <div className="bg-white rounded-xl border border-gray-200 px-4 py-4 mb-6">
       <p className="text-xs font-medium text-gray-700 mb-1">Comunidad de WhatsApp · clics en "Unirme"</p>
-      <p className="text-[11px] text-gray-400 mb-3">Cuántas veces abrieron el enlace (no cuántos entraron: eso lo ves en WhatsApp). Sin datos de quién.</p>
+      <p className="text-[11px] text-gray-400 mb-3">Cuántas veces abrieron el enlace (no cuántos entraron: eso lo ves en WhatsApp). Solo personas: no cuentan robots, buscadores ni vistas previas. Sin datos de quién.</p>
       {error ? <p className="text-xs text-gray-400">{error}</p> : !stats ? <p className="text-xs text-gray-400">Cargando…</p> : (
         <>
           <div className="grid grid-cols-4 gap-2 mb-3">
@@ -1361,6 +1367,20 @@ function CommunityClicksCard() {
               </div>
             ))}
           </div>
+          {stats.prompt && (
+            <div className="rounded-lg bg-gray-50 px-3 py-2.5 mb-3">
+              <p className="text-[11px] font-medium text-gray-700 mb-2">Invitación en la app (últimos 30 días)</p>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {([['La vieron', stats.prompt.shown.last30Days], ['Unirme', stats.prompt.joined.last30Days], ['Ahora no', stats.prompt.dismissed.last30Days]] as const).map(([l, v]) => (
+                  <div key={l}>
+                    <div className="text-base font-semibold text-gray-900">{v.toLocaleString('es-GT')}</div>
+                    <div className="text-[11px] text-gray-400">{l}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2">La diferencia la cerraron sin responder. Histórico: {stats.prompt.shown.total.toLocaleString('es-GT')} vistas.</p>
+            </div>
+          )}
           {stats.bySource.length === 0 ? <p className="text-xs text-gray-400 text-center py-2">Todavía nadie ha tocado el enlace</p> : (
             <div className="space-y-1.5">
               {stats.bySource.map(r => (

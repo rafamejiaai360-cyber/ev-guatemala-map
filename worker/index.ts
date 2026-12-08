@@ -2127,6 +2127,39 @@ async function handleTrackVisit(request: Request, env: Env, rawBody: string): Pr
   return json({ ok: true });
 }
 
+// ─── Robots y buscadores (8 dic 2026) ────────────────────────────────────────
+// Rafa quiere solo visitas y clics de PERSONAS. Se descartan (no se guardan):
+// - quien se identifica como robot (buscadores, vistas previas de WhatsApp/
+//   Facebook/Telegram, monitores, scripts);
+// - pedidos desde redes de centros de datos (Google, Microsoft, Amazon, Meta,
+//   nubes): ahí no hay personas navegando — el 7 dic 2026 un robot de Google
+//   (Des Moines, Iowa) "tocó" Perfil e Invitación en 4 segundos.
+//   No se incluyen las redes de iCloud Private Relay (Akamai 36183,
+//   Cloudflare 13335, Fastly 54113): por ahí sí navegan personas.
+// - lo que Cloudflare marque como robot verificado, si el plan lo informa.
+// Nada de esto se guarda: solo decide si se cuenta o no.
+const BOT_UA_RE = /bot\b|bot\/|crawl|spider|slurp|scrap|preview|facebookexternalhit|facebookcatalog|meta-external|^whatsapp|telegrambot|twitterbot|slackbot|slack-imgproxy|discordbot|linkedinbot|pinterestbot|skypeuripreview|embedly|quora link|vkshare|google-|googleother|adsbot|mediapartners|apis-google|feedfetcher|bingpreview|headlesschrome|phantomjs|puppeteer|playwright|selenium|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|curl\/|wget|python|httpx|aiohttp|node-fetch|undici|axios|okhttp|go-http|java\/|libwww|httpclient|postman|insomnia|gptbot|chatgpt|claude|anthropic|perplexity|bytespider|petalbot|yandex|baidu|duckduck|applebot|semrush|ahrefs|mj12|dotbot|dataforseo|censys|zgrab|masscan/i;
+const DATACENTER_ASNS = new Set([
+  15169, 396982, 19527, 36040, 36384, 36492, 43515, // Google
+  8075, 8068, 8069, 12076, // Microsoft / Azure / Bing
+  16509, 14618, 8987, // Amazon / AWS
+  32934, 63293, // Meta (Facebook, WhatsApp)
+  13238, 208722, // Yandex
+  14061, 24940, 16276, 63949, 20473, 31898, 45102, 132203, 51167, 12876, 9009, 60781, 46606, 398324, 396356, // nubes
+]);
+
+function isAutomated(request: Request): boolean {
+  const ua = request.headers.get('user-agent') || '';
+  if (!ua || ua.length < 20 || BOT_UA_RE.test(ua)) return true;
+  // Pedidos de prerender/prefetch del navegador: la persona todavía no abrió nada.
+  const purpose = (request.headers.get('sec-purpose') || request.headers.get('purpose') || '').toLowerCase();
+  if (purpose.includes('prefetch') || purpose.includes('prerender')) return true;
+  const cf = (request as { cf?: { asn?: number; botManagement?: { verifiedBot?: boolean }; verifiedBotCategory?: string } }).cf;
+  if (cf?.botManagement?.verifiedBot || cf?.verifiedBotCategory) return true;
+  if (typeof cf?.asn === 'number' && DATACENTER_ASNS.has(cf.asn)) return true;
+  return false;
+}
+
 // ─── Comunidad de WhatsApp (6 dic 2026) ──────────────────────────────────────
 // /comunidad y /comunidad/<origen> redirigen al enlace de la comunidad y
 // cuentan el clic (solo fecha y origen; sin IP). Es la dirección corta para
@@ -2135,12 +2168,12 @@ async function handleTrackVisit(request: Request, env: Env, rawBody: string): Pr
 const WHATSAPP_COMMUNITY_URL = 'https://chat.whatsapp.com/ECd0yei4V891DFz64hX2OX';
 const COMMUNITY_SOURCES = ['perfil', 'actividad', 'invitacion', 'registro', 'contacto', 'compartir', 'qr', 'video'];
 
-function handleCommunityRedirect(url: URL, env: Env, ctx: ExecutionContext): Response {
+function handleCommunityRedirect(request: Request, url: URL, env: Env, ctx: ExecutionContext): Response {
   const raw = (url.pathname.split('/')[2] || url.searchParams.get('src') || '').toLowerCase();
   const source = COMMUNITY_SOURCES.includes(raw) ? raw : 'enlace';
   // No cuentan: dispositivos de admin (la app agrega ?nc=1) ni las vistas
   // previas automáticas por rama, que usan la base real.
-  const skip = url.searchParams.has('nc') || /^[^.]+-ev-guatemala-map\./.test(url.hostname);
+  const skip = url.searchParams.has('nc') || /^[^.]+-ev-guatemala-map\./.test(url.hostname) || isAutomated(request);
   if (!skip && env.DB) {
     ctx.waitUntil(
       env.DB.prepare('INSERT INTO community_clicks (source) VALUES (?)').bind(source).run()
@@ -2149,8 +2182,35 @@ function handleCommunityRedirect(url: URL, env: Env, ctx: ExecutionContext): Res
   }
   return new Response(null, {
     status: 302,
-    headers: { Location: WHATSAPP_COMMUNITY_URL, 'Cache-Control': 'no-store' },
+    headers: { Location: WHATSAPP_COMMUNITY_URL, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },
   });
+}
+
+// Invitación a la comunidad (8 dic 2026): cuántas veces la VIERON y cuántas
+// tocaron "Ahora no", para comparar con los clics en "Unirme". Solo fecha y
+// tipo, sin nada de quién.
+async function handleCommunityPrompt(rawBody: string, env: Env): Promise<void> {
+  if (!env.DB) return;
+  let kind = '';
+  try { kind = String((JSON.parse(rawBody) as { event?: unknown }).event ?? ''); } catch { return; }
+  if (kind !== 'shown' && kind !== 'dismissed') return;
+  await env.DB.prepare('INSERT INTO community_prompt (kind) VALUES (?)').bind(kind).run().catch(() => undefined);
+}
+
+async function communityPromptStats(env: Env, since: (days: number) => string) {
+  try {
+    const r = await env.DB.prepare(
+      `SELECT kind, COUNT(*) AS total, SUM(CASE WHEN ${since(29)} THEN 1 ELSE 0 END) AS d30, SUM(CASE WHEN ${since(6)} THEN 1 ELSE 0 END) AS d7 FROM community_prompt GROUP BY kind`
+    ).all<{ kind: string; total: number; d30: number; d7: number }>();
+    const get = (k: string) => r.results.find((x) => x.kind === k);
+    const join = await env.DB.prepare(
+      `SELECT COUNT(*) AS total, SUM(CASE WHEN ${since(29)} THEN 1 ELSE 0 END) AS d30, SUM(CASE WHEN ${since(6)} THEN 1 ELSE 0 END) AS d7 FROM community_clicks WHERE source IN ('invitacion', 'registro')`
+    ).first<{ total: number; d30: number; d7: number }>();
+    const pick = (x?: { total: number; d30: number; d7: number } | null) => ({ total: x?.total ?? 0, last30Days: x?.d30 ?? 0, last7Days: x?.d7 ?? 0 });
+    return { shown: pick(get('shown')), dismissed: pick(get('dismissed')), joined: pick(join) };
+  } catch {
+    return null; // sin la tabla community_prompt (docs/migracion-comunidad-invitacion.sql)
+  }
 }
 
 async function handleGetCommunityStats(request: Request, env: Env): Promise<Response> {
@@ -2169,6 +2229,7 @@ async function handleGetCommunityStats(request: Request, env: Env): Promise<Resp
     return json({
       total: total?.n ?? 0, today: today?.n ?? 0, last7Days: last7?.n ?? 0, last30Days: last30?.n ?? 0,
       bySource: bySource.results.map((r) => ({ source: r.source, count: r.n })),
+      prompt: await communityPromptStats(env, since),
     });
   } catch {
     return apiError('Falta la tabla community_clicks (docs/migracion-comunidad.sql)', 503);
@@ -3672,11 +3733,19 @@ export default {
         // (<rama>-ev-guatemala-map.<subdominio>.workers.dev) usan la base REAL;
         // las visitas desde ahí son pruebas y no deben contarse.
         if (/^[^.]+-ev-guatemala-map\./.test(url.hostname)) return json({ ok: true });
+        // Robots y buscadores no cuentan (ver isAutomated).
+        if (isAutomated(request)) return json({ ok: true });
         ctx.waitUntil(handleTrackVisit(request, env, rawBody));
         return json({ ok: true });
       }
       if (path === 'visits' && request.method === 'GET') return handleGetVisitStats(request, env);
       if (path === 'community-clicks' && request.method === 'GET') return handleGetCommunityStats(request, env);
+      if (path === 'community-prompt' && request.method === 'POST') {
+        const raw = await request.text().catch(() => '');
+        if (/^[^.]+-ev-guatemala-map\./.test(url.hostname) || isAutomated(request)) return json({ ok: true });
+        ctx.waitUntil(handleCommunityPrompt(raw, env));
+        return json({ ok: true });
+      }
 
       // Vehículos: catálogo (público) y propuestas (usuarios) / moderación (admin)
       if (path === 'vehicles' && request.method === 'GET') return handleGetVehicles(env);
@@ -3693,7 +3762,7 @@ export default {
     }
 
     if (url.pathname === '/comunidad' || url.pathname.startsWith('/comunidad/')) {
-      return handleCommunityRedirect(url, env, ctx);
+      return handleCommunityRedirect(request, url, env, ctx);
     }
 
     return env.ASSETS.fetch(request);

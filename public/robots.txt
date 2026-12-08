@@ -1,0 +1,6 @@
+# EV Guatemala — los buscadores pueden ver el mapa, pero no los enlaces que
+# cuentan clics ni la API (así no inflan los contadores).
+User-agent: *
+Disallow: /comunidad
+Disallow: /api/
+Disallow: /admin
