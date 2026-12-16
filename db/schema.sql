@@ -280,3 +280,15 @@ CREATE TABLE IF NOT EXISTS ops_log (
   detail TEXT,                         -- JSON: conteos, error, duración
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ============================================================
+-- Comunidad de WhatsApp (6 dic 2026): cada visita a /comunidad (enlaces de
+-- la app, QR, videos, mensajes compartidos) antes de redirigir a WhatsApp.
+-- Solo fecha y de dónde vino el enlace: sin IP ni nada que identifique.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS community_clicks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  source TEXT NOT NULL                          -- perfil | actividad | invitacion | registro | contacto | compartir | qr | video | enlace
+);
+CREATE INDEX IF NOT EXISTS idx_community_clicks_created ON community_clicks(created_at);

@@ -180,8 +180,8 @@ interface AppState {
   setSelectedVehicle: (vehicle: Vehicle | null) => void;
   /** Pide a MobileShell abrir una hoja (p. ej. el botón de enchufe del mapa
    *  sin auto elegido abre "Filtros"). MobileShell la abre y la limpia. */
-  sheetRequest: 'filters' | null;
-  setSheetRequest: (sheet: 'filters' | null) => void;
+  sheetRequest: 'filters' | 'community' | null;
+  setSheetRequest: (sheet: 'filters' | 'community' | null) => void;
 
   // Map / sidebar interaction
   selectedStationId: string | null;
@@ -656,6 +656,10 @@ export const useStore = create<AppState>((set, get) => ({
     }
     set({ authToken: data.token, currentUser: data.user });
     get().syncAccountPrefs(data.user);
+    // Recién creada la cuenta: invitar a la comunidad de WhatsApp (una vez por
+    // dispositivo; MobileShell decide). Si venía a aportar una estación, se
+    // abre el alta y no se interrumpe con la invitación.
+    if (!get().pendingAddType) set({ sheetRequest: 'community' });
   },
 
   logoutUser: () => {

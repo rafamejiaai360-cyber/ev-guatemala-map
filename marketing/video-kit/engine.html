@@ -283,6 +283,8 @@ window.seek = function (T) {
   if (s.type === 'outro') {
     $('oTag').innerHTML = (s.tagline || '').replace(/\n/g, '<br>');
     $('oCta').textContent = s.cta || ''; vis(ou, 1);
+    // "url" opcional (dic 2026): p. ej. una dirección corta como /comunidad.
+    $('oUrl').textContent = s.url || 'www.movilidadelectricagt.com';
     const parts = [['.logo', .1], ['#oName', .5], ['#oTag', .8], ['#oCta', 1.2], ['#oUrl', 1.5]];
     parts.forEach(([sel, a]) => { const el = ou.querySelector(sel); const q = eo(p(tau, a, a + .6)); el.style.opacity = q; el.style.filter = `blur(${(1 - q) * 10}px)`; el.style.transform = `translateY(${(1 - q) * 24}px) scale(${sel === '.logo' ? .92 + .08 * q : 1})`; });
     ou.style.opacity = 1 - p(tau, s.dur - .6, s.dur);

@@ -34,7 +34,7 @@ gancho → pasos → confianza → cierre con logo + www.movilidadelectricagt.co
 música electrónica pareja sin voz. Guía completa:
 `marketing/estilo-videos.md`. Plantilla: `marketing/video-kit/` (un video =
 `marketing/videos/<nombre>/video.json` + capturas; `render.cjs` arma el MP4).
-Skill del proyecto: `.claude/skills/videos-marca`. Nada de confeti ni efectos
+Skill del proyecto: `.claude/skills/videos-marca`. **Desde el 6 dic 2026 los videos se hacen con Remotion** (`marketing/remotion/`, mismo `video.json`, 60 cps, teléfono 3D, QR en el cierre; Rafa pidió subir la calidad al máximo sin atarse al estilo anterior). Nada de confeti ni efectos
 llamativos (Rafa los pidió quitar: "restan elegancia"). Los MP4 no se suben al
 repo; se le mandan a Rafa y él los publica.
 
@@ -870,6 +870,63 @@ estén abiertos y al cerrarlos se pliega otra vez. CSS: `--panel` (400 px, ancho
 fijo de los paneles) y `--side` (0 al plegar; corre el mapa). Al cambiar se
 dispara `resize` a los 380 ms para que Leaflet recalcule su tamaño. Sin
 migración.
+
+**Comunidad de WhatsApp (6 dic 2026, rama `claude/nifty-babbage-oy49lj`,
+probado por Rafa en la vista previa de la rama y publicado en prod el 6 dic 2026
+con su visto bueno)**: Rafa
+abrió una línea de WhatsApp Business solo para la app y creó una Comunidad
+(grupo "Avisos": solo publica el admin; los miembros no ven los números de los
+demás, el admin sí). Enlace en `src/config/community.ts`
+(`WHATSAPP_COMMUNITY_URL`). **Regla de privacidad**: a la comunidad se entra
+solo por el enlace, por decisión propia. Nunca se agrega a nadie con el
+teléfono que dejó al registrarse: la política de privacidad dice que ese
+teléfono es "para tu cuenta y contactarte sobre tus solicitudes o tu
+cargador" (se agregó la sección "Comunidad de WhatsApp" en
+`public/privacidad.html` diciendo justo eso). En la app: tarjeta `CommunityPromo` (Growth.tsx) en
+Perfil → Comunidad y en Actividad, y la hoja `CommunitySheetContent` que se
+abre **una sola vez por dispositivo** justo después de crear cuenta
+(`registerUser` pide `sheetRequest: 'community'` salvo que venga a aportar una
+estación; `localStorage.ev_wa_community_prompt`). Sin migración. Fotos de
+perfil de la línea en `marketing/perfil-whatsapp/` (la elegida:
+`foto-perfil-final-pin-mapa.png`). Número de la línea: +502 4525-9159
+(`WHATSAPP_NUMBER` en el mismo archivo): botón verde "Escríbenos por WhatsApp"
+arriba del formulario de "Contáctanos" (`ContactAdminModal.tsx`, abre
+`wa.me` con un saludo ya escrito; el formulario sigue abajo) y mencionado en
+términos y privacidad como vía de contacto. Textos legales completados el
+mismo día: privacidad suma fila "Lo que nos escribes", secciones "Si nos
+escribes por WhatsApp", "Servicios de terceros" (Cloudflare, WhatsApp/Meta,
+Telegram, Nominatim) y "Contacto"; términos suma "8. Comunidad y atención por
+WhatsApp" (línea oficial única, reglas de convivencia, no es línea de
+emergencias, aviso antifraude: nunca pedimos contraseña/códigos/pagos/DPI por
+WhatsApp). `TERMS_VERSION` subió a `2026-12-06` (solo cambia la versión que se
+guarda en cada aceptación nueva; nadie tiene que volver a aceptar).
+
+**Llegar a todos con la comunidad (6 dic 2026, mismo día, rama
+`claude/nifty-babbage-oy49lj`, probado por Rafa en la vista previa de la rama y publicado en prod el 6 dic 2026 con su visto bueno)**:
+regla de Rafa: llegar a todos sin que él escriba primero desde el número.
+(1) **Invitación única para todos** (con o sin cuenta): MobileShell la abre
+desde la 2.ª vez que se abre la app en el dispositivo (`countAppOpen()`,
+`localStorage.ev_open_count`, una por sesión), a los 8 s, solo si no hay
+ficha, hoja ni ventana abierta (si no, lo intenta en la próxima visita); usa
+la misma marca `ev_wa_community_prompt` que la de "crear cuenta", así que sale
+una sola vez en total; nunca en dispositivos de admin (`ev_no_count`).
+(2) **Dirección corta** `www.movilidadelectricagt.com/comunidad` (y
+`/comunidad/<origen>`): la atiende el Worker (`handleCommunityRedirect`,
+`run_worker_first` en `[assets]` y `[env.staging.assets]`), cuenta el clic y
+redirige con 302 a la comunidad. El enlace de WhatsApp está duplicado en el
+Worker (`WHATSAPP_COMMUNITY_URL`) y en `src/config/community.ts`: si cambia,
+cambiar ambos. Todos los botones de la app pasan por ahí
+(`communityHref(origen)`; `?nc=1` en dispositivos de admin para no contar).
+(3) **Contador**: tabla `community_clicks` (solo fecha y origen: perfil,
+actividad, invitacion, registro, contacto, compartir, qr, video, enlace; sin
+IP). `GET /api/community-clicks` (admin) → tarjeta "Comunidad de WhatsApp" en
+la pestaña Visitas. Las vistas previas por rama no cuentan. Es un clic, no un
+miembro nuevo. **Migración** `docs/migracion-comunidad.sql` — aplicada a
+`ev-guatemala-db-staging` y `ev-guatemala-db` (6 dic 2026, vía MCP) — no
+repetir. (4) **Compartir estación**: el texto ahora lleva el enlace de la
+estación y al final "📢 Novedades de estaciones de carga:
+<origen>/comunidad/compartir" (todo en `text`, sin `url`, para que la vista
+previa sea la de la estación).
 
 **Investigación de estaciones faltantes + editar pendientes (16 dic 2026, rama
 `editar-pendientes`, probado por Rafa en staging y publicado en prod con su

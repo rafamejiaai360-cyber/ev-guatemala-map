@@ -1,0 +1,5 @@
+node_modules
+out
+# Copias de marketing/videos/<nombre> (las arma render.mjs / npm run sync)
+public/videos
+src/catalog.json
