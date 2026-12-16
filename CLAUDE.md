@@ -871,6 +871,24 @@ fijo de los paneles) y `--side` (0 al plegar; corre el mapa). Al cambiar se
 dispara `resize` a los 380 ms para que Leaflet recalcule su tamaño. Sin
 migración.
 
+**Investigación de estaciones faltantes + editar pendientes (16 dic 2026, rama
+`editar-pendientes`, probado por Rafa en staging y publicado en prod con su
+visto bueno)**: Claude investiga estaciones de la comparativa de PlugShare
+(`informes/Comparativa-PlugShare-2026-10-15.xlsx`; PlugShare solo como
+consulta: check-ins y fechas, nunca se copian fotos ni comentarios), ubica el
+comercio en Google Maps, revisa duplicados contra toda la tabla `stations` y
+las carga directo en prod como `approval_status='pending'` (evento `created`,
+`actor_role='system'`, payload `via: 'claude_research'`), con la evidencia en
+`verification_log`. Además le manda a Rafa un Excel
+(`informes/Investigacion-estaciones-AAAA-MM-DD.xlsx`). Primer lote: 7 de 28
+revisadas; 20 siguen sin revisar. **Ojo con la ubicación**: en hoteles y
+centros comerciales grandes el pin de Google marca el edificio (Oceana caía en
+la playa); comparar con el pin de PlugShare en vista satélite.
+Panel: en Pendientes, cada estación nueva tiene botón **Editar**
+(`EditStationModal`, PATCH de admin: la estación sigue pendiente) y un
+desplegable "Evidencia de la investigación" (`/api/stations/pending` ahora
+devuelve `status` y `verificationLog` de las nuevas). Sin migración.
+
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
 a usuarios con sesión (admin o normal) — un visitante anónimo no tiene forma
