@@ -1,0 +1,485 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useStore } from '../../store/useStore';
+import type { ChargerStation } from '../../types';
+import { formatDuration, planTrip, stationsNear, type TripPlan, type TripRoute } from '../../utils/tripPlanner';
+import { Icon, connectorName, formatKw, stationType, TYPE_COLOR, TYPE_LABEL } from './shared';
+
+// Planificador de viaje (dic 2026). Maqueta aprobada por Rafa:
+// https://claude.ai/artifact/REZxdWv5fN6RZxPpWfkUab
+// Eliges origen, destino y batería; la app pide la ruta al Worker
+// (openrouteservice) y calcula en el teléfono si llegas, dónde cargar y cuánto.
+// Para manejar se sigue usando Waze: cada tramo tiene su botón.
+
+interface Place { name: string; detail?: string; lat: number; lng: number; stationId?: string }
+
+const BATTERY_KEY = 'ev_trip_battery';
+function loadBattery() {
+  try { const n = Number(localStorage.getItem(BATTERY_KEY)); return n >= 5 && n <= 100 ? n : 80; } catch { return 80; }
+}
+
+const waze = (lat: number, lng: number) => `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
+const pctLabel = (n: number) => `${Math.max(0, Math.round(n))}%`;
+
+export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
+  onBack: () => void;
+  onOpenStation: (id: string) => void;
+  onShowRoute: () => void;
+}) {
+  const { stations, selectedVehicle, myAdapters, userLocation, setUserLocation, setSheetRequest, setTripView } = useStore();
+  const [from, setFrom] = useState<Place | null>(null);
+  const [to, setTo] = useState<Place | null>(null);
+  const [battery, setBattery] = useState(loadBattery);
+  const [route, setRoute] = useState<TripRoute | null>(null);
+  const [routeFor, setRouteFor] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+
+  // "Mi ubicación" como origen por defecto.
+  const origin: Place | null = from ?? (userLocation ? { name: 'Mi ubicación', ...userLocation } : null);
+  const key = origin && to ? `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}>${to.lat.toFixed(4)},${to.lng.toFixed(4)}` : '';
+
+  function saveBattery(n: number) {
+    setBattery(n);
+    try { localStorage.setItem(BATTERY_KEY, String(n)); } catch { /* sin almacenamiento */ }
+  }
+
+  function locate() {
+    if (!navigator.geolocation) { setError('Tu navegador no permite usar la ubicación. Busca el punto de partida.'); return; }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setLocating(false); setFrom(null); setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+      () => { setLocating(false); setError('No pudimos obtener tu ubicación. Busca el punto de partida.'); },
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  }
+
+  async function calculate() {
+    if (!origin || !to) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/trip/route', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: [origin.lat, origin.lng], to: [to.lat, to.lng] }),
+      });
+      const data = await res.json().catch(() => ({})) as Partial<TripRoute> & { error?: string };
+      if (!res.ok || !data.coords) throw new Error(data.error || 'No se pudo calcular la ruta.');
+      setRoute(data as TripRoute);
+      setRouteFor(key);
+    } catch (e) {
+      setRoute(null);
+      setError(e instanceof Error && e.message !== 'Failed to fetch' ? e.message : 'Sin conexión. Revisa tu internet e intenta de nuevo.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const fresh = route && routeFor === key ? route : null;
+  const plan = useMemo<TripPlan | null>(
+    () => (fresh ? planTrip(fresh, stations, selectedVehicle, myAdapters, battery) : null),
+    [fresh, stations, selectedVehicle, myAdapters, battery],
+  );
+  const nearEnd = useMemo(
+    () => (to && fresh ? stationsNear(to.lat, to.lng, stations, selectedVehicle, myAdapters) : []),
+    [to, fresh, stations, selectedVehicle, myAdapters],
+  );
+
+  // La ruta y las paradas se dibujan en el mapa mientras haya un plan.
+  useEffect(() => {
+    if (!fresh || !origin || !to) return;
+    setTripView({
+      line: fresh.coords.map(([lat, lng]) => [lat, lng] as [number, number]),
+      from: { lat: origin.lat, lng: origin.lng },
+      to: { lat: to.lat, lng: to.lng, name: to.name },
+      stops: (plan?.stops ?? []).map((s) => ({ lat: s.candidate.station.lat, lng: s.candidate.station.lng, stationId: s.candidate.station.id })),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh, plan]);
+
+  const noCar = !selectedVehicle || !(selectedVehicle.range_km > 0);
+
+  return (
+    <div className="m-trip">
+      <div className="m-trip-head">
+        <div className="m-dbar">
+          <button type="button" className="m-back" onClick={onBack}>{Icon.chevL}Mapa</button>
+          {plan && <button type="button" className="m-linkbtn" onClick={onShowRoute}>Ver ruta en el mapa</button>}
+        </div>
+        <h2>Planificar viaje</h2>
+        <p className="m-sub">Te decimos si llegas, dónde cargar y cuánto tiempo. Para manejar, usa Waze en cada tramo.</p>
+      </div>
+
+      <div className="m-trip-body">
+        <div className="m-trip-od">
+          <PlaceField
+            id="trip-from"
+            dot="from"
+            placeholder="¿Desde dónde sales?"
+            value={origin}
+            onChange={(p) => setFrom(p)}
+            stations={stations}
+            extra={!from && !userLocation ? (
+              <button type="button" className="m-trip-loc" onClick={locate} disabled={locating}>{Icon.nav}{locating ? 'Buscando…' : 'Usar mi ubicación'}</button>
+            ) : from && userLocation ? (
+              <button type="button" className="m-trip-loc" onClick={() => setFrom(null)}>{Icon.nav}Mi ubicación</button>
+            ) : null}
+          />
+          <PlaceField id="trip-to" dot="to" placeholder="¿A dónde vas?" value={to} onChange={setTo} stations={stations} />
+        </div>
+
+        <div className="m-trip-card">
+          <button type="button" className="m-trip-car" onClick={() => setSheetRequest('filters')}>
+            <span className="ic">{Icon.car}</span>
+            {noCar ? (
+              <span><b>Elige tu auto</b><small>Para calcular su batería y dónde puede cargar</small></span>
+            ) : (
+              <span>
+                <b>{selectedVehicle!.brand} {selectedVehicle!.model}</b>
+                <small>
+                  {selectedVehicle!.battery_kwh ? `${String(selectedVehicle!.battery_kwh).replace('.', ',')} kWh · ` : ''}
+                  {selectedVehicle!.compatible_connectors?.length
+                    ? selectedVehicle!.compatible_connectors.map(connectorName).join(' · ')
+                    : 'Conectores sin confirmar'}
+                  {myAdapters.length ? ` · adaptador ${myAdapters.map(connectorName).join(', ')}` : ''}
+                </small>
+              </span>
+            )}
+            <span className="go">{noCar ? Icon.chevR : 'Cambiar'}</span>
+          </button>
+          <label className="m-trip-batt" htmlFor="trip-battery">
+            <span>Batería al salir</span>
+            <b>{battery}%</b>
+          </label>
+          <input
+            id="trip-battery"
+            type="range"
+            min={5}
+            max={100}
+            step={5}
+            value={battery}
+            onChange={(e) => saveBattery(Number(e.target.value))}
+            style={{ ['--fill' as string]: `${battery}%` }}
+          />
+        </div>
+
+        {!fresh && (
+          <button
+            type="button"
+            className="m-trip-go"
+            disabled={!origin || !to || noCar || loading}
+            onClick={() => void calculate()}
+          >
+            {loading ? 'Calculando la ruta…' : 'Planear viaje'}
+          </button>
+        )}
+        {noCar && <p className="m-note m-trip-hint">Elige tu auto para planear el viaje.</p>}
+        {error && <p className="m-trip-error" role="alert">{error}</p>}
+
+        {plan && fresh && to && origin && (
+          <TripResult plan={plan} route={fresh} origin={origin} to={to} nearEnd={nearEnd} onOpenStation={onOpenStation} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Origen / destino con búsqueda ----------
+function PlaceField({ id, dot, placeholder, value, onChange, stations, extra }: {
+  id: string;
+  dot: 'from' | 'to';
+  placeholder: string;
+  value: Place | null;
+  onChange: (p: Place | null) => void;
+  stations: ChargerStation[];
+  extra?: ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [q, setQ] = useState('');
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Estaciones del mapa que coinciden (no gastan búsquedas del servicio).
+  const stationHits = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    if (t.length < 2) return [];
+    return stations
+      .filter((s) => s.status !== 'gone' && !s.approximate)
+      .filter((s) => [s.name, s.zone].some((f) => (f ?? '').toLowerCase().includes(t)))
+      .slice(0, 3)
+      .map((s): Place => ({ name: s.name, detail: s.zone, lat: s.lat, lng: s.lng, stationId: s.id }));
+  }, [q, stations]);
+
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 3) return;
+    let alive = true;
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(`/api/trip/places?q=${encodeURIComponent(t)}`);
+        const data = await res.json().catch(() => null);
+        if (!alive) return;
+        if (!res.ok || !Array.isArray(data)) { setPlaces([]); setSearchError((data as { error?: string } | null)?.error ?? 'No se pudo buscar el lugar.'); return; }
+        setSearchError(null);
+        setPlaces(data as Place[]);
+      } catch {
+        if (alive) setSearchError('Sin conexión para buscar lugares.');
+      } finally {
+        if (alive) setSearching(false);
+      }
+    }, 350);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [q]);
+
+  function pick(p: Place) {
+    onChange(p);
+    setEditing(false);
+    setQ('');
+  }
+
+  if (!editing) {
+    return (
+      <div className="m-trip-field">
+        <i className={`m-trip-dot ${dot}`} />
+        <button type="button" className="m-trip-value" onClick={() => { setEditing(true); window.setTimeout(() => inputRef.current?.focus(), 0); }}>
+          {value ? <><b>{value.name}</b>{value.detail && <small>{value.detail}</small>}</> : <span className="ph">{placeholder}</span>}
+        </button>
+        {extra}
+      </div>
+    );
+  }
+  // Con menos de 3 letras no se busca: se ignora lo de una búsqueda anterior.
+  const long = q.trim().length >= 3;
+  const results = [...stationHits, ...(long ? places : [])];
+  return (
+    <div className="m-trip-field editing">
+      <i className={`m-trip-dot ${dot}`} />
+      <div className="m-trip-search">
+        <input
+          ref={inputRef}
+          id={id}
+          type="search"
+          autoComplete="off"
+          placeholder="Ciudad, lugar o estación"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); if (e.key === 'Enter' && results[0]) pick(results[0]); }}
+        />
+        <button type="button" className="m-trip-cancel" onClick={() => { setEditing(false); setQ(''); }}>Cancelar</button>
+        {(results.length > 0 || (long && (searching || searchError)) || long) && (
+          <ul className="m-trip-results">
+            {results.map((p, i) => (
+              <li key={`${p.stationId ?? 'p'}-${i}`}>
+                <button type="button" onClick={() => pick(p)}>
+                  <span className={`m-trip-ric${p.stationId ? ' st' : ''}`}>{p.stationId ? Icon.bolt : Icon.pin}</span>
+                  <span><b>{p.name}</b>{p.detail && <small>{p.detail}</small>}</span>
+                </button>
+              </li>
+            ))}
+            {searching && <li className="m-trip-rnote">Buscando…</li>}
+            {!searching && long && searchError && <li className="m-trip-rnote">{searchError}</li>}
+            {!searching && !searchError && results.length === 0 && q.trim().length >= 3 && <li className="m-trip-rnote">Sin resultados. Prueba con el nombre del municipio.</li>}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Resultado ----------
+function TripResult({ plan, route, origin, to, nearEnd, onOpenStation }: {
+  plan: TripPlan;
+  route: TripRoute;
+  origin: Place;
+  to: Place;
+  nearEnd: ReturnType<typeof stationsNear>;
+  onOpenStation: (id: string) => void;
+}) {
+  const { selectedVehicle } = useStore();
+  const ok = plan.kind === 'direct' || plan.kind === 'stops';
+
+  return (
+    <>
+      {plan.kind === 'direct' && (
+        <Verdict tone="ok" mark="✓" title="Llegas sin parar" text={`Llegas a ${to.name} con ${pctLabel(plan.arrivePct)} de batería.`} />
+      )}
+      {plan.kind === 'stops' && (
+        <Verdict
+          tone="stop"
+          mark={String(plan.stops.length)}
+          title={plan.stops.length === 1 ? 'Una parada para cargar' : `${plan.stops.length} paradas para cargar`}
+          text={`Cargando unos ${formatDuration(plan.chargeMin)} en total, llegas a ${to.name} con ${pctLabel(plan.arrivePct)}.`}
+        />
+      )}
+      {plan.kind === 'charge-first' && (
+        <Verdict tone="no" mark="!" title="Carga antes de salir"
+          text={`Con ${plan.startPct}% no llegas con reserva ni a la primera estación del camino que le sirve a tu auto. Sal con al menos ${plan.needStartPct}%.`} />
+      )}
+      {plan.kind === 'no-station' && (
+        <Verdict tone="no" mark="!" title="No hay estaciones para tu auto en este camino"
+          text={`Te quedarías en la reserva cerca del km ${Math.round(plan.runOutKm ?? 0)}. ${plan.candidates.length ? 'Las estaciones del camino quedan demasiado lejos entre sí para tu batería.' : 'No encontramos estaciones compatibles con tu auto a lo largo de la ruta.'}`} />
+      )}
+
+      {ok && (
+        <div className="m-trip-sum">
+          <div><b>{Math.round(plan.totalKm)} km</b><small>distancia</small></div>
+          <div><b>{formatDuration(plan.driveMin + plan.chargeMin)}</b><small>{plan.chargeMin ? 'con las cargas' : 'manejando'}</small></div>
+          <div><b>{pctLabel(plan.arrivePct)}</b><small>al llegar</small></div>
+        </div>
+      )}
+
+      {ok && (
+        <>
+          <div className="m-sect">Tu viaje</div>
+          <ol className="m-trip-tl">
+            <li>
+              <span className="m start" />
+              <div className="t"><b>{origin.name}</b><small>Sales con {plan.startPct}%</small></div>
+              <div className="p">km 0</div>
+            </li>
+            {plan.stops.map((s) => {
+              const st = s.candidate.station;
+              const t = stationType(st);
+              return (
+                <li key={st.id}>
+                  <span className="m chg">{Icon.bolt}</span>
+                  <div className="t">
+                    <b>{st.name}</b>
+                    <small>
+                      {st.zone ? `${st.zone} · ` : ''}{s.candidate.dc ? 'Carga rápida' : 'Carga normal'} {formatKw(s.candidate.stationKw)}
+                      {t !== 'public' ? ` · ${TYPE_LABEL[t].toLowerCase()}` : ''}
+                      {s.candidate.detourKm >= 1 ? ` · desvío de ${Math.round(s.candidate.detourKm)} km` : ''}
+                    </small>
+                    <div className="m-trip-stop">
+                      Llegas con {pctLabel(s.arrivePct)} · carga hasta <b>{pctLabel(s.chargeToPct)}</b> · unos <b>{formatDuration(s.chargeMin)}</b>
+                      {s.candidate.via === 'station-adapter' && <em>Usa el adaptador que presta la estación: pídelo al llegar.</em>}
+                      {s.candidate.via === 'my-adapter' && <em>Con tu adaptador: llévalo contigo.</em>}
+                      {s.candidate.via === 'unknown' && <em>Tu auto no tiene conectores confirmados: revisa que esta estación te sirva.</em>}
+                      {st.status === 'partial' && <em>La estación funciona parcialmente.</em>}
+                      {t === 'semi-public' && <em>Acceso restringido (clientes o huéspedes): confirma antes de ir.</em>}
+                      <div className="row">
+                        <a className="m-trip-waze" href={waze(st.lat, st.lng)} target="_blank" rel="noopener noreferrer">{Icon.nav}Ir en Waze hasta aquí</a>
+                        <button type="button" className="m-trip-ghost" onClick={() => onOpenStation(st.id)}>Ver estación</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p">km {Math.round(s.candidate.km)}</div>
+                </li>
+              );
+            })}
+            <li>
+              <span className="m end" />
+              <div className="t">
+                <b>{to.name}</b>
+                <small>Llegas con {pctLabel(plan.arrivePct)}</small>
+                <div className="row">
+                  <a className="m-trip-waze" href={waze(to.lat, to.lng)} target="_blank" rel="noopener noreferrer">
+                    {Icon.nav}{plan.stops.length ? 'Ir en Waze al destino' : 'Ir en Waze'}
+                  </a>
+                </div>
+              </div>
+              <div className="p">km {Math.round(route.distanceKm)}</div>
+            </li>
+          </ol>
+        </>
+      )}
+
+      <div className="m-sect">Altura y batería</div>
+      <TripChart plan={plan} />
+
+      {nearEnd.length > 0 && (
+        <>
+          <div className="m-sect">Al llegar a {to.name}</div>
+          <div className="m-trip-list">
+            {nearEnd.map(({ station: s, km, via }) => {
+              const t = stationType(s);
+              return (
+                <button key={s.id} type="button" className="m-trip-near" onClick={() => onOpenStation(s.id)}>
+                  <i style={{ background: TYPE_COLOR[t] }} />
+                  <span>
+                    <b>{s.name}</b>
+                    <small>{s.connectors.map((c) => `${connectorName(c.type)} ${formatKw(c.power_kw)}`).join(' · ')} · a {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`}</small>
+                    {via === null
+                      ? <em className="no">No es compatible con tu auto</em>
+                      : via === 'unknown' ? null
+                        : <em className="ok">{via === 'native' ? 'Tu auto carga aquí' : via === 'station-adapter' ? 'Con el adaptador de la estación' : 'Con tu adaptador'}</em>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {ok && plan.candidates.length > plan.stops.length && (
+        <>
+          <div className="m-sect">Otras estaciones en el camino</div>
+          <div className="m-trip-list">
+            {plan.candidates.filter((c) => !plan.stops.some((s) => s.candidate.station.id === c.station.id)).slice(0, 8).map((c) => (
+              <button key={c.station.id} type="button" className="m-trip-near" onClick={() => onOpenStation(c.station.id)}>
+                <i style={{ background: TYPE_COLOR[stationType(c.station)] }} />
+                <span>
+                  <b>{c.station.name}</b>
+                  <small>km {Math.round(c.km)} · {c.dc ? 'rápida' : 'normal'} {formatKw(c.stationKw)}{c.detourKm >= 1 ? ` · desvío ${Math.round(c.detourKm)} km` : ''}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      <p className="m-note m-trip-foot">
+        Es una estimación con {plan.car.batteryKnown ? '' : 'una batería aproximada (la ficha de tu auto no la tiene confirmada), '}10% de reserva y la autonomía de {selectedVehicle?.model ?? 'tu auto'} ajustada a carretera. El consumo real cambia con la velocidad, el aire acondicionado y la carga. Confirma el estado de cada estación antes de ir. Ruta: openrouteservice / OpenStreetMap.
+      </p>
+    </>
+  );
+}
+
+function Verdict({ tone, mark, title, text }: { tone: 'ok' | 'stop' | 'no'; mark: string; title: string; text: string }) {
+  return (
+    <div className={`m-trip-verdict ${tone}`}>
+      <span className="dot">{mark}</span>
+      <div><b>{title}</b><p>{text}</p></div>
+    </div>
+  );
+}
+
+// Gráfica: altura del camino (relleno gris) y batería (línea verde), con la
+// reserva marcada. Todo con la misma escala de km.
+function TripChart({ plan }: { plan: TripPlan }) {
+  const pts = plan.chart;
+  if (pts.length < 2) return null;
+  const W = 340, H = 130, L = 30, R = 8, T = 10, B = 20;
+  const w = W - L - R, h = H - T - B;
+  const total = pts[pts.length - 1].km || 1;
+  const eMin = Math.min(...pts.map((p) => p.ele));
+  const eMax = Math.max(...pts.map((p) => p.ele), eMin + 200);
+  const x = (km: number) => L + (km / total) * w;
+  const ye = (e: number) => T + h - ((e - eMin) / (eMax - eMin)) * h * 0.9;
+  const yb = (p: number) => T + h - (Math.max(0, Math.min(100, p)) / 100) * h;
+  const area = `M${x(0)},${T + h} ${pts.map((p) => `L${x(p.km).toFixed(1)},${ye(p.ele).toFixed(1)}`).join(' ')} L${x(total)},${T + h} Z`;
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.km).toFixed(1)},${yb(p.pct).toFixed(1)}`).join(' ');
+  const step = total > 300 ? 100 : total > 120 ? 50 : total > 40 ? 20 : 10;
+  const ticks: number[] = [];
+  for (let k = 0; k <= total; k += step) ticks.push(k);
+  return (
+    <div className="m-trip-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Altura del camino y batería estimada">
+        <path d={area} className="ele" />
+        <line x1={L} x2={W - R} y1={yb(10)} y2={yb(10)} className="res" />
+        <text x={W - R} y={yb(10) - 3} className="res-t" textAnchor="end">reserva 10%</text>
+        <path d={line} className="bat" />
+        {[0, 50, 100].map((v) => <text key={v} x={L - 5} y={yb(v) + 3} textAnchor="end" className="ax">{v}%</text>)}
+        {ticks.map((k) => <text key={k} x={x(k)} y={H - 5} textAnchor="middle" className="ax">{k} km</text>)}
+      </svg>
+      <div className="cap">
+        <span><i className="b" />batería estimada</span>
+        <span><i className="e" />altura ({Math.round(eMin).toLocaleString('es-GT')}–{Math.round(eMax).toLocaleString('es-GT')} m)</span>
+      </div>
+    </div>
+  );
+}

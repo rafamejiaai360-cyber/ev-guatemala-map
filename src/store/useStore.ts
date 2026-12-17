@@ -145,6 +145,15 @@ export function vehicleFilterActive(filters: Filters, vehicle: Vehicle | null): 
   return filters.vehicleFilter && !!vehicle?.compatible_connectors?.length;
 }
 
+/** Ruta del planificador dibujada en el mapa: línea + paradas numeradas. */
+export interface TripView {
+  line: [number, number][];
+  from: { lat: number; lng: number };
+  to: { lat: number; lng: number; name: string };
+  stops: { lat: number; lng: number; stationId: string }[];
+  seq: number;
+}
+
 interface AppState {
   // Stations
   stations: ChargerStation[];
@@ -190,6 +199,14 @@ interface AppState {
    *  `seq` cambia en cada pedido para que repetir el mismo vuelva a centrar. */
   mapFocus: { id: string; seq: number } | null;
   focusStationOnMap: (id: string) => void;
+
+  /** Planificador de viaje (dic 2026): ruta y paradas dibujadas en el mapa.
+   *  `seq` cambia en cada plan nuevo para que el mapa la encuadre. */
+  tripView: TripView | null;
+  setTripView: (view: Omit<TripView, 'seq'> | null) => void;
+  /** Pide a MobileShell abrir el planificador (botón del mapa). */
+  tripOpenSeq: number;
+  openTripPlanner: () => void;
 
   // User geolocation
   userLocation: { lat: number; lng: number } | null;
@@ -488,6 +505,11 @@ export const useStore = create<AppState>((set, get) => ({
   setSelectedStationId: (id) => set({ selectedStationId: id }),
   mapFocus: null,
   focusStationOnMap: (id) => set({ selectedStationId: id, mapFocus: { id, seq: (get().mapFocus?.seq ?? 0) + 1 } }),
+
+  tripView: null,
+  setTripView: (view) => set({ tripView: view ? { ...view, seq: (get().tripView?.seq ?? 0) + 1 } : null }),
+  tripOpenSeq: 0,
+  openTripPlanner: () => set({ tripOpenSeq: get().tripOpenSeq + 1 }),
 
   userLocation: null,
   setUserLocation: (loc) => set({ userLocation: loc }),

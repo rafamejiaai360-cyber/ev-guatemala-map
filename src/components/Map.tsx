@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Tooltip, Circle, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Tooltip, Circle, Polyline, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 // Permite girar el mapa (modo ruta: "lo que tienes enfrente, arriba").
@@ -430,6 +430,7 @@ export default function EVMap({ variant = 'desktop' }: { variant?: Variant }) {
             (enlace /?estacion=...); si no, los pines quedaban agrupados. */}
         <StationMarkers stations={shown} />
 
+        <TripLayer />
         <MapController variant={variant} />
         <ClearSelectionOnMapClick />
         {isTouch && <DisableTap />}
@@ -443,6 +444,58 @@ export default function EVMap({ variant = 'desktop' }: { variant?: Variant }) {
 
       {variant === 'desktop' && <GeolocationButton />}
     </div>
+  );
+}
+
+// Planificador de viaje (dic 2026): la ruta en azul, salida, destino y las
+// paradas de carga numeradas. Se encuadra cada vez que hay un plan nuevo.
+function tripPointIcon(kind: 'from' | 'to' | 'stop', label = '') {
+  const key = `trip-${kind}-${label}`;
+  if (iconCache.has(key)) return iconCache.get(key)!;
+  const size = kind === 'stop' ? 26 : 18;
+  const icon = L.divIcon({
+    className: 'ev-pin-wrap',
+    html: `<div class="ev-trip-pt ${kind}">${label}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+  iconCache.set(key, icon);
+  return icon;
+}
+
+function TripLayer() {
+  const map = useMap();
+  const trip = useStore((s) => s.tripView);
+  const seq = trip?.seq;
+  useEffect(() => {
+    const t = useStore.getState().tripView;
+    if (!t || t.line.length < 2) return;
+    // En computadora el mapa ya ocupa solo el área libre; en celular se deja
+    // aire arriba (filtros) y abajo (barra del viaje y pestañas).
+    const wide = window.matchMedia('(min-width: 1024px)').matches;
+    map.fitBounds(L.latLngBounds(t.line), {
+      paddingTopLeft: wide ? [40, 40] : [30, 150],
+      paddingBottomRight: wide ? [70, 40] : [60, 190],
+      animate: true,
+    });
+  }, [seq, map]);
+  if (!trip) return null;
+  return (
+    <>
+      <Polyline positions={trip.line} pathOptions={{ color: '#2563eb', weight: 9, opacity: 0.18, interactive: false }} />
+      <Polyline positions={trip.line} pathOptions={{ color: '#2563eb', weight: 4.5, opacity: 0.95, interactive: false }} />
+      <Marker position={[trip.from.lat, trip.from.lng]} icon={tripPointIcon('from')} interactive={false} zIndexOffset={1500} />
+      <Marker position={[trip.to.lat, trip.to.lng]} icon={tripPointIcon('to')} interactive={false} zIndexOffset={1500} />
+      {trip.stops.map((s, i) => (
+        <Marker
+          key={s.stationId}
+          position={[s.lat, s.lng]}
+          icon={tripPointIcon('stop', String(i + 1))}
+          zIndexOffset={1800}
+          eventHandlers={{ click: () => useStore.getState().setSelectedStationId(s.stationId) }}
+        />
+      ))}
+    </>
   );
 }
 
@@ -518,7 +571,7 @@ function ZoomControls() {
 function MobileMapTools() {
   const map = useMap();
   const locate = useLocate();
-  const { routeMode, setRouteMode, setRouteFollow, headingUp, setHeadingUp, filters, setFilters, selectedVehicle, setSheetRequest, darkMode, setDarkMode } = useStore();
+  const { routeMode, setRouteMode, setRouteFollow, headingUp, setHeadingUp, filters, setFilters, selectedVehicle, setSheetRequest, darkMode, setDarkMode, openTripPlanner, tripView } = useStore();
   const bearing = useMapBearing();
   // Enchufe = "Filtrar por mi auto". Sin auto (o con ficha sin conectores
   // confirmados) no hay nada que filtrar: abre "Filtros" para elegirlo.
@@ -565,6 +618,16 @@ function MobileMapTools() {
           onClick={() => { if (vehicleReady) setFilters({ vehicleFilter: !byVehicle }); else setSheetRequest('filters'); }}
         >
           <svg viewBox="0 0 24 24"><path d="M9 3v4.5M15 3v4.5" /><path d="M6.5 7.5h11v3.5a5.5 5.5 0 0 1-11 0z" /><path d="M12 16.5V21" /></svg>
+        </button>
+        {/* Planificar viaje: si llegas, dónde cargar y cuánto tiempo. */}
+        <button
+          type="button"
+          className={`m-tbtn${tripView ? ' on' : ''}`}
+          aria-label="Planificar viaje"
+          title="Planificar viaje: si llegas y dónde cargar"
+          onClick={openTripPlanner}
+        >
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="6" r="2.2" /><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8" /></svg>
         </button>
       </div>
       {/* Modo oscuro: botón pequeño de luna/sol, para manejar de noche. */}

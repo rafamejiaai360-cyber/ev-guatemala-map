@@ -928,6 +928,33 @@ estación y al final "📢 Novedades de estaciones de carga:
 <origen>/comunidad/compartir" (todo en `text`, sin `url`, para que la vista
 previa sea la de la estación).
 
+**Planificador de viaje (dic 2026, rama `planificador-viaje`, en prueba,
+pendiente de visto bueno de Rafa)**: no es navegación tipo Waze (decisión
+acordada): dice si llegas con tu batería, dónde cargar y cuánto tiempo, y
+manda a Waze tramo por tramo. Maqueta aprobada:
+https://claude.ai/artifact/REZxdWv5fN6RZxPpWfkUab
+- Botón de ruta en `MobileMapTools` (`openTripPlanner` → `tripOpenSeq`);
+  panel `mobile/TripPlanner.tsx` (origen = mi ubicación o búsqueda, destino,
+  auto de "Mi auto", batería al salir en `localStorage.ev_trip_battery`).
+  Resultado: veredicto, paradas con "Ir en Waze hasta aquí", gráfica de
+  altura + batería, estaciones al llegar y en el camino. La ruta se dibuja en
+  el mapa (`tripView` en el store, `TripLayer` en `Map.tsx`) y queda la barra
+  "Viaje planeado" (`.m-tripbar`) al cerrar el panel.
+- Cálculo en el teléfono (`utils/tripPlanner.ts`): consumo base =
+  batería / (autonomía × 0,8), subida 0,0054 kWh/m, bajada recupera
+  0,0022 kWh/m; reserva 10 %, meta al llegar 15 %; DC hasta 80 %, AC hasta
+  95 % (máx. 7,4 kW). Compara planes completos (máx. 6 paradas) y elige el de
+  menos tiempo. Usa estaciones a ≤ 8 km de la ruta, activas o parciales, con
+  `chargeVia()` de `utils/compat.ts`. Nunca usa residenciales ni aproximadas.
+- Worker: `POST /api/trip/route` y `GET /api/trip/places` llaman a
+  openrouteservice (plan gratuito, ~2.000 rutas/día) con el secreto
+  `ORS_API_KEY` (prod y staging, `wrangler secret put ORS_API_KEY [--env
+  staging]`). Sin el secreto responden 503 `no_key`. Límite 40 consultas/hora
+  por IP en memoria; búsquedas en caché 24 h. Rastro en `ops_log`
+  (`trip_route`, `trip_places`) **sin coordenadas**, solo distancia o error.
+  Privacidad: sección "Servicios de terceros" de `privacidad.html`.
+- Sin migración de base de datos.
+
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
 a usuarios con sesión (admin o normal) — un visitante anónimo no tiene forma
