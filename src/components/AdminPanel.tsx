@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useStore } from '../store/useStore';
 import type { ChargerStatus, ConnectorType, ChargerLevel, StationType } from '../types';
 import AdaptersField, { adaptersError, cleanAdapters, type AdaptersValue } from './AdaptersField';
@@ -71,6 +71,9 @@ interface PendingStation {
   notes?: string;
   pricePerKwh?: number | null;
   kind: 'new' | 'correction';
+  status?: ChargerStatus;
+  /** Evidencia de la investigación (solo estaciones nuevas). */
+  verificationLog?: string | null;
   proposedLat?: number | null;
   proposedLng?: number | null;
   proposedVerification?: 'pending' | 'verified' | 'error';
@@ -592,13 +595,19 @@ function PendingTab() {
   // trae ubicación) y pin movido por el admin antes de aprobar.
   const [reviewToggled, setReviewToggled] = useState<Record<string, boolean>>({});
   const [adjusted, setAdjusted] = useState<Record<string, { lat: number; lng: number }>>({});
+  // Estación nueva que el admin corrige antes de aprobar (conectores,
+  // potencia, ubicación…). Sigue pendiente: nadie la ve hasta aprobarla.
+  const [editing, setEditing] = useState<PendingStation | null>(null);
 
-  useEffect(() => {
-    fetch('/api/stations/pending', { headers: { Authorization: `Bearer ${authToken}` } })
+  const loadPending = useCallback(() => {
+    return fetch('/api/stations/pending', { headers: { Authorization: `Bearer ${authToken}` } })
       .then(r => r.json())
-      .then(data => { if (Array.isArray(data)) setStations(data as PendingStation[]); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then(data => { if (Array.isArray(data)) setStations(data as PendingStation[]); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [authToken]);
+
+  useEffect(() => { loadPending(); }, [loadPending]);
 
   async function handleAction(station: PendingStation, action: 'approve' | 'reject') {
     setProcessing(station.id);
@@ -726,6 +735,15 @@ function PendingTab() {
                         <p className="text-[10px] text-gray-400 mt-1 font-mono">
                           {station.lat.toFixed(5)}, {station.lng.toFixed(5)}
                         </p>
+                        {station.notes && (
+                          <p className="text-xs text-gray-500 mt-1"><span className="text-gray-400">Nota para usuarios:</span> {station.notes}</p>
+                        )}
+                        {station.verificationLog && (
+                          <details className="mt-2 rounded-lg bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600">
+                            <summary className="cursor-pointer font-medium text-gray-700">Evidencia de la investigación</summary>
+                            <p className="mt-1 whitespace-pre-line break-words">{station.verificationLog}</p>
+                          </details>
+                        )}
                       </>
                     )}
                     {(() => {
@@ -771,6 +789,17 @@ function PendingTab() {
                       </svg>
                       Aprobar
                     </button>
+                    {station.kind === 'new' && (
+                      <button
+                        onClick={() => setEditing(station)}
+                        disabled={processing === station.id}
+                        className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5">
+                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Z" />
+                        </svg>
+                        Editar
+                      </button>
+                    )}
                     <button
                       onClick={() => handleAction(station, 'reject')}
                       disabled={processing === station.id}
@@ -790,6 +819,31 @@ function PendingTab() {
       <p className="text-xs text-gray-400 mt-3">
         {stations.length} propuesta{stations.length !== 1 ? 's' : ''} pendiente{stations.length !== 1 ? 's' : ''}
       </p>
+
+      {editing && (
+        <EditStationModal
+          station={{
+            ...editing,
+            status: editing.status ?? 'active',
+            connectors: editing.connectors as ChargerStation['connectors'],
+            adapters: editing.adapters as ChargerStation['adapters'],
+            access: (['public', 'semi-public', 'private'].includes(editing.access) ? editing.access : 'public') as ChargerStation['access'],
+            notes: editing.notes,
+            pricePerKwh: editing.pricePerKwh ?? undefined,
+            verificationLog: editing.verificationLog ?? undefined,
+          }}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            const name = editing.name;
+            // Si movió la ubicación en el formulario, el ajuste previo del pin ya no aplica.
+            setAdjusted(prev => { const next = { ...prev }; delete next[editing.id]; return next; });
+            setEditing(null);
+            loadPending();
+            setActionMsg(`"${name}" corregida. Sigue pendiente: apruébala cuando esté lista`);
+            setTimeout(() => setActionMsg(null), 5000);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -809,8 +809,11 @@ async function handleGetPendingStations(request: Request, env: Env): Promise<Res
       submittedBy: s.submitted_by || 'anónimo',
       createdAt: s.created_at,
       kind: 'new',
+      status: s.status || 'active',
       notes: splitNotes(s.notes).text,
       pricePerKwh: s.price_per_kwh ?? null,
+      // Evidencia de quien la investigó (solo admin ve esta lista).
+      verificationLog: joinHistory(s.verification_log, splitNotes(s.notes).history) || null,
     });
   }
 
