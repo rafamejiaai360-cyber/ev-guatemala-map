@@ -967,8 +967,8 @@ https://claude.ai/artifact/REZxdWv5fN6RZxPpWfkUab
   `wrangler deploy` lo borra.
 - Sin migración de base de datos.
 
-**Seguir mi viaje (18 dic 2026, rama `seguir-viaje`, en prueba, pendiente
-de visto bueno de Rafa)**: "nivel 1" que eligió Rafa (sin navegación por
+**Seguir mi viaje (18 dic 2026, rama `seguir-viaje`, probado por Rafa en la
+vista previa de la rama y publicado en prod el 18 dic 2026 con su visto bueno)**: "nivel 1" que eligió Rafa (sin navegación por
 voz; las vueltas exactas siguen en Waze). En el planificador, barra fija abajo
 con dos botones grandes: **Ver ruta en el mapa** (antes era un enlace pequeño
 arriba, Rafa lo veía escondido) y **Seguir mi viaje** (solo si el plan llega).
