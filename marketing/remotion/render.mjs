@@ -32,6 +32,7 @@ function cues(scenes) {
     if (s.type === 'outro') out.push({ t: acc + 0.3, type: 'chime' });
     if (s.type === 'hook' && s.pinAt != null) out.push({ t: acc + s.pinAt, type: 'pop' });
     if (s.notify) out.push({ t: acc + s.notify.t0, type: 'notify' });
+    (s.sfx || []).forEach((k) => out.push({ t: acc + k.t, type: k.type }));
     acc += s.dur;
   });
   return { total: acc, cues: out };

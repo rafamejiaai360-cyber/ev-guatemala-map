@@ -71,6 +71,14 @@ motor, no solo en un video.
    alrededor de cada cambio de escena) en busca de parpadeos, bloques grises,
    saltos del brillo de fondo y textos cortados.
 
+## Mejoras del motor (18 dic 2026)
+
+- Gancho `"trip"` (ruta + parada de carga + batería que sube y baja) para
+  videos de viajes; `"sfx"` por escena; `"qrLabel"` en el cierre. Detalle en
+  `marketing/remotion/README.md`.
+- Para que las capturas muestren datos reales, servir `/api/stations` con
+  las estaciones públicas de D1 (consulta MCP) en vez de la semilla.
+
 ## Lecciones aprendidas (no repetir)
 
 - **No usar perspectiva 3D** en el teléfono: deja bloques grises en

@@ -127,3 +127,13 @@ Se mantienen colores, letra, estructura y cierre; cambia la ejecución:
 - El gancho ya no usa el carro (parecía ir en reversa): mapa nocturno con
   estaciones encendiéndose y un pin "NUEVA" que cae, más una notificación.
 - Teléfono sin giro 3D (provocaba fallas de dibujo); flota suave en plano.
+
+### Gancho de viaje (18 dic 2026, video del planificador)
+
+- Nuevo gancho `"trip"` en la escena `hook`: mapa nocturno, la ruta se
+  dibuja de origen a destino, el carro (punto azul) sale, se detiene a
+  cargar (pin verde + "⚡ Carga 20 min", la batería sube) y llega al
+  destino (la batería baja, "Llegas con 17%"). Los números salen del plan
+  real que calculó la app, no inventados.
+- Las capturas usan las estaciones reales de la base (consulta a D1 vía
+  MCP, solo públicas) en lugar de la semilla, para que el plan sea el real.

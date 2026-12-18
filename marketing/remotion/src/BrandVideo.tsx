@@ -10,7 +10,7 @@
 import React from 'react';
 import { AbsoluteFill, Img, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Audio } from '@remotion/media';
-import type { Cam, Scene, VideoProps } from './types';
+import type { Cam, Scene, TripHookCfg, VideoProps } from './types';
 import { sceneAt, timeline } from './timeline';
 
 const SW = 1170, SH = 2532, BEZ = 22;
@@ -111,7 +111,8 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
         background: 'radial-gradient(closest-side, rgba(16,185,129,.10), transparent)' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 90% 70% at 50% 55%, transparent 55%, rgba(0,0,0,.55) 100%)', zIndex: 3 }} />
 
-      {s.type === 'hook' ? <MapHook tau={tau} dur={s.dur} pinAt={s.pinAt ?? 1.6} /> : null}
+      {s.type === 'hook' && s.trip ? <TripHook tau={tau} dur={s.dur} c={s.trip} /> : null}
+      {s.type === 'hook' && !s.trip ? <MapHook tau={tau} dur={s.dur} pinAt={s.pinAt ?? 1.6} /> : null}
       {s.type === 'hook' && s.notify ? <Notify n={s.notify} tau={tau} dur={s.dur} spr={spr} /> : null}
 
       {/* Sombra del teléfono sobre el fondo */}
@@ -281,7 +282,7 @@ const Outro: React.FC<{ s: Scene; tau: number; T: number; spr: Spr; qr?: string 
             <div style={{ padding: 26, borderRadius: 40, background: '#fff', boxShadow: '0 0 0 6px rgba(34,197,94,.35), 0 30px 80px rgba(0,0,0,.5)' }}>
               <div style={{ width: 300, height: 300 }} dangerouslySetInnerHTML={{ __html: qr }} />
             </div>
-            <div style={{ fontSize: 34, fontWeight: 600, color: MUTED, marginTop: 26 }}>Escanea para unirte</div>
+            <div style={{ fontSize: 34, fontWeight: 600, color: MUTED, marginTop: 26 }}>{s.qrLabel || 'Escanea para unirte'}</div>
           </div>
         ) : null}
         <div style={{ fontSize: 46, fontWeight: 700, color: GREEN, marginTop: qr ? 44 : 70, textShadow: '0 0 30px rgba(34,197,94,.4)', ...part(s.ctaAt ?? 1.3) }}>{s.cta || ''}</div>
@@ -353,6 +354,118 @@ const MapHook: React.FC<{ tau: number; dur: number; pinAt: number }> = ({ tau, d
       <div style={{ position: 'absolute', left: NEW_PIN[0] + 70, top: NEW_PIN[1] - 250, padding: '12px 24px', borderRadius: 999, background: '#22c55e', color: '#04140a', fontSize: 34, fontWeight: 800,
         transform: `scale(${0.7 + 0.3 * clamp(spring({ frame: (tau - pinAt - 0.35) * 60, fps: 60, config: { damping: 14 } }))})`, transformOrigin: '0 100%',
         ...vis(tau < pinAt + 0.35 ? 0 : 1) }}>NUEVA</div>
+    </div>
+  );
+};
+
+// Gancho de viaje (dic 2026, planificador): mapa nocturno, la ruta se dibuja de
+// origen a destino, un punto (el carro) sale, se detiene a cargar (la batería
+// sube) y sigue hasta el destino (la batería baja). Valores reales del plan.
+const TRIP_WP: [number, number][] = [[850, 1430], [790, 1395], [735, 1350], [690, 1300], [620, 1265], [560, 1205], [520, 1130], [470, 1070], [420, 1020], [380, 955], [330, 905], [270, 870], [225, 830]];
+const TRIP_PTS = (() => {
+  const P = TRIP_WP, out: [number, number][] = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    for (let k = 0; k < 24; k++) {
+      const t = k / 24, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(P[P.length - 1]);
+  return out;
+})();
+const TRIP_LEN = (() => { const L = [0]; for (let i = 1; i < TRIP_PTS.length; i++) L.push(L[i - 1] + Math.hypot(TRIP_PTS[i][0] - TRIP_PTS[i - 1][0], TRIP_PTS[i][1] - TRIP_PTS[i - 1][1])); return L; })();
+const TRIP_D = 'M' + TRIP_PTS.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
+function tripAt(f: number): [number, number] {
+  const target = clamp(f) * TRIP_LEN[TRIP_LEN.length - 1];
+  let i = 1; while (i < TRIP_LEN.length - 1 && TRIP_LEN[i] < target) i++;
+  const k = (target - TRIP_LEN[i - 1]) / ((TRIP_LEN[i] - TRIP_LEN[i - 1]) || 1);
+  return [lerp(TRIP_PTS[i - 1][0], TRIP_PTS[i][0], k), lerp(TRIP_PTS[i - 1][1], TRIP_PTS[i][1], k)];
+}
+const CHG_F = 0.07;
+const TRIP_HILLS = 'M-40 1120 L 120 980 L 230 1040 L 330 900 L 420 960 L 520 1010 L 640 1110 L 760 1180 L 900 1240 L 1120 1300 L 1120 1920 L -40 1920 Z';
+
+const TripHook: React.FC<{ tau: number; dur: number; c: TripHookCfg }> = ({ tau, dur, c }) => {
+  const routeAt = c.routeAt ?? 0.45, chargeAt = c.chargeAt ?? 1.9, departAt = c.departAt ?? 3.3, arriveAt = c.arriveAt ?? 5.3;
+  const k = Math.min(eo(p(tau, 0, 0.7)), 1 - eo(p(tau, dur - 0.45, dur)));
+  const zoom = 1 + eio(p(tau, 0, dur)) * 0.06;
+  const draw = eio(p(tau, routeAt, routeAt + 1.2));
+  // Posición del carro: A → estación (antes de cargar) → B
+  const f = tau < chargeAt ? lerp(0, CHG_F, eio(p(tau, routeAt + 0.9, chargeAt))) : tau < departAt ? CHG_F : lerp(CHG_F, 1, eio(p(tau, departAt, arriveAt)));
+  const [cx, cy] = tripAt(f);
+  const carO = p(tau, routeAt + 0.8, routeAt + 1.0);
+  const pct = tau < chargeAt + 0.2 ? c.startPct : tau < departAt ? lerp(c.startPct, c.chargeTo, eio(p(tau, chargeAt + 0.2, departAt - 0.1))) : lerp(c.chargeTo, c.endPct, p(tau, departAt, arriveAt));
+  const charging = tau > chargeAt + 0.1 && tau < departAt;
+  const arrived = tau >= arriveAt;
+  const [sx, sy] = tripAt(CHG_F);
+  const [ax, ay] = TRIP_PTS[0], [bx, by] = TRIP_PTS[TRIP_PTS.length - 1];
+  const pinQ = clamp(tau < chargeAt - 0.3 ? 0 : spring({ frame: (tau - chargeAt + 0.3) * 60, fps: 60, config: { damping: 11, stiffness: 160 } }), 0, 1.2);
+  const ring = (d: number, t0: number) => { const q = p(tau, t0 + d, t0 + 1.2 + d); return q > 0 && q < 1 ? q : -1; };
+  const lab = (t0: number) => clamp(spring({ frame: (tau - t0) * 60, fps: 60, config: { damping: 16 } }));
+  const gaugeQ = lab(routeAt + 0.9);
+  const col = pct < 20 ? '#f59e0b' : GREEN;
+  return (
+    <div style={{ position: 'absolute', inset: 0, zIndex: 5, ...vis(k) }}>
+      <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, width: 1080, height: 1920, scale: String(zoom), transformOrigin: '50% 60%' }}>
+        <defs>
+          <radialGradient id="tfade" cx=".5" cy=".58" r=".62"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#000" /></radialGradient>
+          <mask id="tmask"><rect width="1080" height="1920" fill="url(#tfade)" /></mask>
+          <linearGradient id="thill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#123a22" stopOpacity=".55" /><stop offset="1" stopColor="#050906" stopOpacity="0" /></linearGradient>
+          <filter id="tglow"><feGaussianBlur stdDeviation="9" /></filter>
+        </defs>
+        <g mask="url(#tmask)">
+          <path d={TRIP_HILLS} fill="url(#thill)" opacity={eo(p(tau, 0, 1.2))} />
+          {ROADS.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke="#13321f" strokeWidth={i < 6 ? 10 : 5} strokeLinecap="round" opacity={0.8}
+              pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - eio(p(tau, 0.04 * i, 0.8 + 0.04 * i))} />
+          ))}
+        </g>
+        {/* Ruta: brillo + línea + tramo recorrido */}
+        <path d={TRIP_D} fill="none" stroke="rgba(34,197,94,.45)" strokeWidth={30} strokeLinecap="round" strokeLinejoin="round" filter="url(#tglow)" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - draw} />
+        <path d={TRIP_D} fill="none" stroke="#2b6b43" strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - draw} />
+        <path d={TRIP_D} fill="none" stroke={GREEN} strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={`${f} 1`} opacity={carO} />
+        <path d={TRIP_D} fill="none" stroke="#eafff0" strokeWidth={3} strokeLinecap="round" opacity={0.5 * draw} pathLength={1} strokeDasharray="0.012 0.03" strokeDashoffset={-tau * 0.05} />
+        {/* Origen y destino */}
+        <circle cx={ax} cy={ay} r={20} fill="#050906" stroke="#fff" strokeWidth={7} opacity={eo(p(tau, routeAt - 0.1, routeAt + 0.2))} />
+        {[0, 0.5].map((d, i) => { const q = ring(d, arriveAt); return q < 0 ? null : <circle key={i} cx={bx} cy={by} r={30 + eo(q) * 170} fill="none" stroke={GREEN} strokeWidth={6} opacity={(1 - q) * 0.8} />; })}
+        <g opacity={eo(p(tau, routeAt + 1.0, routeAt + 1.3))} transform={`translate(${bx} ${by})`}>
+          <circle r={30} fill={arrived ? GREEN : '#050906'} stroke="#fff" strokeWidth={7} />
+          <path d="M-9 -12 L-9 14 M-9 -12 L12 -6 L-9 2" stroke={arrived ? '#04140a' : '#fff'} strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        {/* Estación de carga */}
+        {[0, 0.45].map((d, i) => { const q = ring(d, chargeAt); return q < 0 ? null : <circle key={i} cx={sx} cy={sy} r={30 + eo(q) * 190} fill="none" stroke={GREEN} strokeWidth={6} opacity={(1 - q) * 0.75} />; })}
+        <g opacity={clamp(pinQ * 3)} transform={`translate(${sx} ${sy - 18}) scale(${0.55 + 0.45 * pinQ})`}>
+          <ellipse cx={0} cy={18} rx={40} ry={12} fill="#000" opacity={0.5} />
+          <path d="M0 12 C -16 -24, -60 -50, -60 -96 A 60 60 0 1 1 60 -96 C 60 -50, 16 -24, 0 12 Z" fill={GREEN} stroke="#eafff0" strokeWidth={6} />
+          <circle cx={0} cy={-96} r={38} fill="#0b2a16" />
+          <path d="M6 -122 -14 -92 H -2 L -7 -70 14 -100 H 2 Z" fill={GREEN} />
+        </g>
+        {/* El carro */}
+        <g opacity={carO} transform={`translate(${cx} ${cy})`}>
+          <circle r={46} fill="rgba(59,130,246,.22)" />
+          {charging ? <circle r={46 + 14 * Math.sin(tau * 9)} fill="none" stroke={GREEN} strokeWidth={4} opacity={0.6} /> : null}
+          <circle r={22} fill="#3b82f6" stroke="#fff" strokeWidth={7} />
+        </g>
+      </svg>
+      {/* Etiquetas */}
+      <div style={{ position: 'absolute', left: ax - 330, top: ay + 40, width: 400, textAlign: 'right', fontSize: 36, fontWeight: 700, color: 'rgba(255,255,255,.85)', transform: `translateY(${(1 - lab(routeAt)) * 20}px)`, ...vis(lab(routeAt)) }}>{c.from}</div>
+      <div style={{ position: 'absolute', left: bx - 60, top: by - 120, fontSize: 44, fontWeight: 800, color: '#fff', transform: `translateY(${(1 - lab(routeAt + 1.1)) * 20}px)`, ...vis(lab(routeAt + 1.1)) }}>{c.to}</div>
+      <div style={{ position: 'absolute', right: 1080 - sx + 80, top: sy - 150, padding: '12px 24px', borderRadius: 999, background: GREEN, color: '#04140a', fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap',
+        transform: `scale(${0.7 + 0.3 * lab(chargeAt + 0.25)})`, transformOrigin: '100% 100%', ...vis(tau < chargeAt + 0.25 ? 0 : lab(chargeAt + 0.25) * (1 - eo(p(tau, departAt + 0.6, departAt + 1.0)))) }}>⚡ {c.chargeLabel || 'Carga aquí'}</div>
+      <div style={{ position: 'absolute', left: bx + 10, top: by + 50, padding: '12px 24px', borderRadius: 999, background: 'rgba(20,22,21,.92)', border: `2px solid ${GREEN}`, fontSize: 32, fontWeight: 700, whiteSpace: 'nowrap',
+        transform: `scale(${0.7 + 0.3 * lab(arriveAt + 0.15)})`, transformOrigin: '0 0', ...vis(tau < arriveAt + 0.15 ? 0 : lab(arriveAt + 0.15)) }}>{c.arriveLabel || `Llegas con ${c.endPct}%`}</div>
+      {/* Batería */}
+      <div style={{ position: 'absolute', left: 540, top: 1600, zIndex: 6, display: 'flex', alignItems: 'center', gap: 28, padding: '26px 40px', borderRadius: 999, background: 'rgba(20,22,21,.9)',
+        border: '2px solid rgba(255,255,255,.08)', boxShadow: `0 20px 60px rgba(0,0,0,.5), 0 0 ${charging ? 60 : 0}px rgba(34,197,94,.35)`,
+        transform: `translateX(-50%) translateY(${(1 - gaugeQ) * 40}px)`, ...vis(gaugeQ) }}>
+        <div style={{ position: 'relative', width: 230, height: 84, borderRadius: 20, border: '6px solid rgba(255,255,255,.85)', padding: 6 }}>
+          <div style={{ position: 'absolute', right: -20, top: 22, width: 12, height: 28, borderRadius: 4, background: 'rgba(255,255,255,.85)' }} />
+          <div style={{ height: '100%', width: `${pct}%`, borderRadius: 10, background: `linear-gradient(90deg, ${col}, ${col === GREEN ? '#4ade80' : '#fbbf24'})`, boxShadow: `0 0 24px ${col}` }} />
+          {charging ? <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><Bolt size={52} fill="#fff" /></div> : null}
+        </div>
+        <div style={{ fontSize: 76, fontWeight: 800, letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums', width: 170, textAlign: 'right' }}>{Math.round(pct)}%</div>
+      </div>
     </div>
   );
 };

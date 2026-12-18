@@ -1,0 +1,367 @@
+{
+  "name": "planificador-viaje",
+  "about": "Lanzamiento del Planificador de viaje + Seguir mi viaje (18 dic 2026). Capturas reales en img/ (390x844 a 3x) con las 132 estaciones públicas de la base de producción; viaje real calculado por la app: zona 10 → Quetzaltenango, Hyundai Kona Electric al 45 %, una parada de 20 min (Audi Guatemala, zona 10) y llegada con 17 %. La línea de la ruta en las capturas es una aproximación de la CA-1 (el servicio de rutas no se puede llamar desde el ambiente de captura).",
+  "css": ".dim{position:absolute;inset:0;width:1170px;height:2532px} .center{display:flex;flex-direction:column;align-items:center;gap:40px} .circ{width:330px;height:330px;border-radius:50%;background:rgba(17,24,20,.92);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(34,197,94,.18)} .circ svg{width:170px;height:170px} .pill{padding:24px 46px;border-radius:999px;background:rgba(17,24,20,.92);color:#fff;font-size:50px;font-weight:600;white-space:nowrap} .pill b{color:#22c55e}",
+  "scenes": [
+    {
+      "type": "hook",
+      "dur": 6.4,
+      "title": "¿Llegas a Xela\n*con tu batería?*",
+      "trip": {
+        "from": "Ciudad de Guatemala",
+        "to": "Xela",
+        "startPct": 45,
+        "chargeTo": 80,
+        "endPct": 17,
+        "chargeLabel": "Carga 20 min",
+        "arriveLabel": "Llegas con 17%",
+        "routeAt": 0.45,
+        "chargeAt": 1.9,
+        "departAt": 3.3,
+        "arriveAt": 5.3
+      },
+      "sfx": [
+        {
+          "t": 1.9,
+          "type": "pop"
+        },
+        {
+          "t": 5.3,
+          "type": "success"
+        }
+      ],
+      "voice": "voz/v1.mp3",
+      "voiceAt": 0.4
+    },
+    {
+      "type": "phone",
+      "dur": 4.2,
+      "shot": "img/mapa.png",
+      "title": "Nuevo en la app:\n*planea tu viaje.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 1.6,
+          "x": 1012,
+          "y": 1012,
+          "w": 118,
+          "h": 118,
+          "r": 36
+        }
+      ],
+      "taps": [
+        {
+          "t": 2.7,
+          "x": 1071,
+          "y": 1071
+        }
+      ],
+      "voice": "voz/v2.mp3",
+      "voiceAt": 0.3
+    },
+    {
+      "type": "phone",
+      "dur": 4.3,
+      "shot": "img/planear.png",
+      "title": "Tu destino y\n*tu batería.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 0.6,
+          "t1": 2.0,
+          "x": 48,
+          "y": 615,
+          "w": 1074,
+          "h": 200,
+          "r": 44
+        },
+        {
+          "t0": 2.0,
+          "x": 48,
+          "y": 855,
+          "w": 1074,
+          "h": 440,
+          "r": 50
+        }
+      ],
+      "taps": [
+        {
+          "t": 3.4,
+          "x": 585,
+          "y": 1407
+        }
+      ],
+      "voice": "voz/v3.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 4.6,
+      "shot": "img/resultado.png",
+      "title": "Sabes si llegas\n*y dónde cargar.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 0.7,
+          "s": 0.7,
+          "fx": 0.5,
+          "fy": 0.62,
+          "at": [
+            540,
+            1240
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 0.9,
+          "x": 48,
+          "y": 1330,
+          "w": 1074,
+          "h": 540,
+          "r": 50
+        }
+      ],
+      "voice": "voz/v4.mp3",
+      "voiceAt": 0.25
+    },
+    {
+      "type": "phone",
+      "dur": 6.0,
+      "shot": "img/paradas.png",
+      "title": "Cuánto cargar,\n*cuánto tiempo.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 0.5,
+          "t1": 3.0,
+          "x": 180,
+          "y": 720,
+          "w": 900,
+          "h": 540,
+          "r": 44
+        }
+      ],
+      "taps": [
+        {
+          "t": 3.4,
+          "x": 486,
+          "y": 1065
+        }
+      ],
+      "badge": {
+        "icon": "↗",
+        "text": "Abre Waze hasta esa parada",
+        "t0": 3.7
+      },
+      "voice": "voz/v5.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 4.1,
+      "shot": "img/grafica.png",
+      "title": "Con subidas\n*y bajadas.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 0.6,
+          "s": 0.82,
+          "fx": 0.5,
+          "fy": 0.26,
+          "at": [
+            540,
+            1120
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 1.0,
+          "x": 48,
+          "y": 415,
+          "w": 1074,
+          "h": 500,
+          "r": 44
+        }
+      ],
+      "voice": "voz/v6.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 6.6,
+      "shot": "img/seguir.png",
+      "title": "Y te acompaña\n*en el camino.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 0.8,
+          "s": 0.8,
+          "fx": 0.5,
+          "fy": 0.14,
+          "at": [
+            540,
+            920
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 1.2,
+          "t1": 3.4,
+          "x": 40,
+          "y": 45,
+          "w": 1090,
+          "h": 150,
+          "r": 40
+        },
+        {
+          "t0": 3.4,
+          "x": 40,
+          "y": 195,
+          "w": 1090,
+          "h": 200,
+          "r": 40
+        }
+      ],
+      "pulses": [
+        {
+          "t0": 1.0,
+          "x": 585,
+          "y": 1266
+        }
+      ],
+      "voice": "voz/v7.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 6.2,
+      "shot": "img/seguir.png",
+      "title": "Gratis y\n*sin crear cuenta.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.8,
+          "fx": 0.5,
+          "fy": 0.14,
+          "at": [
+            540,
+            920
+          ]
+        },
+        {
+          "t": 0.8,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0.3,
+          "at": [
+            540,
+            1180
+          ]
+        }
+      ],
+      "overlays": [
+        {
+          "t0": 0.2,
+          "anim": "fade",
+          "html": "<div class='dim' style='background:rgba(255,255,255,.7)'></div>"
+        },
+        {
+          "t0": 0.9,
+          "anim": "pop",
+          "sound": "success",
+          "x": 0,
+          "y": 620,
+          "w": 1170,
+          "html": "<div class='center'><div class='circ'><svg viewBox='0 0 24 24' fill='none' stroke='#22c55e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5 10 17.5 19 7'/></svg></div><div class='pill'>Sin costo · sin registro</div></div>"
+        },
+        {
+          "t0": 3.0,
+          "anim": "pop",
+          "x": 0,
+          "y": 1380,
+          "w": 1170,
+          "html": "<div class='center'><div class='pill'><b>+130</b> estaciones reales</div></div>"
+        }
+      ],
+      "voice": "voz/v8.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "outro",
+      "dur": 7.6,
+      "tagline": "Planea tu viaje eléctrico\npor Guatemala.",
+      "cta": "Planea tu próximo viaje.",
+      "url": "www.movilidadelectricagt.com",
+      "qrUrl": "https://www.movilidadelectricagt.com",
+      "qrLabel": "Escanea y abre la app",
+      "voice": "voz/v9.mp3",
+      "voiceAt": 0.6,
+      "ctaAt": 4.4,
+      "urlAt": 2.2
+    }
+  ],
+  "music": "music-planificador.mp3"
+}

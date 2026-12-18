@@ -45,3 +45,10 @@ El MP4 no se sube al repositorio (se le manda a Rafa).
 - Sin giros 3D en el teléfono: Chrome dibujaba bloques grises y perdía capas.
 - Licencia de Remotion: gratis para personas y empresas de hasta 3
   empleados (https://www.remotion.dev/docs/license).
+
+## Más opciones (18 dic 2026)
+
+- Gancho de viaje: en la escena `hook`, `"trip": { "from": "Ciudad de Guatemala", "to": "Xela", "startPct": 45, "chargeTo": 80, "endPct": 17, "chargeLabel": "Carga 20 min", "arriveLabel": "Llegas con 17%", "routeAt": 0.45, "chargeAt": 1.9, "departAt": 3.3, "arriveAt": 5.3 }` reemplaza el mapa con pin "NUEVA" (`TripHook` en `BrandVideo.tsx`).
+- Efectos sueltos en cualquier escena: `"sfx": [{ "t": 1.9, "type": "pop" }]` (tipos: whoosh, tap, swish, pop, notify, success, chime).
+- Texto bajo el QR del cierre: `"qrLabel"` (por defecto "Escanea para unirte").
+- Música propia por video: `"music": "music-<video>.mp3"` en `public/sfx/`.
