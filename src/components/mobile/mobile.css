@@ -652,6 +652,27 @@ html[data-theme="dark"] .m-avatar { color: #4ade80; }
 .m-trip-go:disabled { background: var(--ghost); color: var(--ink3); box-shadow: none; cursor: default; }
 .m-trip-hint { margin: -4px 4px 0; text-align: center; }
 .m-trip-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(215, 0, 21, .08); color: var(--danger); font-size: 13.5px; }
+/* Planificador en beta (dic 2026): insignia + comentarios que llegan al Telegram de Rafa */
+.m-beta { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; background: var(--orange-soft); color: var(--orange); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; margin-left: 6px; }
+.m-trip-head h2 .m-beta { position: relative; top: -3px; }
+.m-fb { background: var(--surface); border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); font-size: 14px; }
+.m-fb-row { display: flex; align-items: center; gap: 12px; }
+.m-fb-row > div { flex: 1; min-width: 0; }
+.m-fb-row b, .m-fb-done b { font-size: 14px; }
+.m-fb-row span:not(.m-beta), .m-fb-done span { display: block; color: var(--ink2); font-size: 12.5px; margin-top: 2px; }
+.m-fb-row .m-beta { margin: 0 4px 0 0; }
+.m-fb-open { flex: none; border: 0; border-radius: 999px; height: 34px; padding: 0 16px; background: var(--green); color: #fff; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.m-trip-head .m-fb-link, .m-fb-link { border: 0; background: none; padding: 0; margin-left: 4px; color: var(--green); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; vertical-align: middle; }
+.m-fb-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.m-fb-text, .m-fb-contact { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; background: var(--ghost); color: var(--ink); font: inherit; font-size: 16px; padding: 10px 12px; resize: vertical; }
+.m-fb-text:focus, .m-fb-contact:focus { outline: 2px solid var(--green); }
+.m-fb .m-note { margin: 0; }
+.m-fb-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.m-fb-cancel, .m-fb-send { border: 0; border-radius: 999px; height: 38px; padding: 0 18px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.m-fb-cancel { background: var(--ghost); color: var(--ink); }
+.m-fb-send { background: var(--green); color: #fff; }
+.m-fb-send:disabled { opacity: .6; }
+.m-fb-done { align-items: center; text-align: center; background: var(--green-soft); }
 
 .m-trip-verdict { border-radius: 18px; padding: 14px; display: flex; gap: 12px; align-items: flex-start; }
 .m-trip-verdict.ok { background: var(--green-soft); }

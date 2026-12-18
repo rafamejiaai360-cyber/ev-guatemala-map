@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import TripFeedback, { BetaBadge } from './TripFeedback';
 import { useStore } from '../../store/useStore';
 import type { ChargerStation } from '../../types';
 import { formatDuration, planTrip, stationsNear, type TripPlan, type TripRoute } from '../../utils/tripPlanner';
@@ -36,6 +37,7 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const [fbSeq, setFbSeq] = useState(0);
 
   // "Mi ubicación" como origen por defecto.
   const origin: Place | null = from ?? (userLocation ? { name: 'Mi ubicación', ...userLocation } : null);
@@ -137,8 +139,8 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
         <div className="m-dbar">
           <button type="button" className="m-back" onClick={onBack}>{Icon.chevL}Mapa</button>
         </div>
-        <h2>Planificar viaje</h2>
-        <p className="m-sub">Te decimos si llegas, dónde cargar y cuánto tiempo. Para manejar, usa Waze en cada tramo.</p>
+        <h2>Planificar viaje <BetaBadge /></h2>
+        <p className="m-sub">Te decimos si llegas, dónde cargar y cuánto tiempo. Para manejar, usa Waze en cada tramo. <button type="button" className="m-fb-link" onClick={() => setFbSeq((n) => n + 1)}>Opinar</button></p>
       </div>
 
       <div className="m-trip-body">
@@ -229,6 +231,8 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
             }
           />
         )}
+
+        <TripFeedback plan={plan} battery={battery} dest={to?.name ?? null} screen="Planificador" openSeq={fbSeq} />
       </div>
     </div>
   );

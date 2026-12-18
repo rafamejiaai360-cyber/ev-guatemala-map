@@ -2195,6 +2195,61 @@ function tripRateLimited(request: Request): boolean {
   return cur.n > TRIP_RL_MAX;
 }
 
+// Comentarios del planificador en beta (dic 2026, pedido de Rafa): cada
+// comentario llega directo a su Telegram. No se guarda el texto en la base;
+// en ops_log solo queda el tipo (op='trip_feedback') para poder contarlos.
+const FEEDBACK_RL_MAX = 6;
+const feedbackRate = new Map<string, { n: number; since: number }>();
+const FEEDBACK_KINDS: Record<string, string> = { ok: '👍 Me sirvió', error: '🐞 Tuvo un error', idea: '💡 Tengo una idea' };
+
+async function handleTripFeedback(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+  const now = Date.now();
+  const cur = feedbackRate.get(ip);
+  if (!cur || now - cur.since > TRIP_RL_WINDOW_MS) feedbackRate.set(ip, { n: 1, since: now });
+  else if (++cur.n > FEEDBACK_RL_MAX) return apiError('Ya recibimos varios comentarios tuyos. Intenta de nuevo en un rato.', 429);
+  if (feedbackRate.size > 5000) feedbackRate.clear();
+
+  const body = await request.json().catch(() => ({})) as {
+    kind?: string; text?: string; contact?: string;
+    ctx?: { screen?: string; vehicle?: string; battery?: number; dest?: string; km?: number; stops?: number; arrivePct?: number; verdict?: string; device?: string };
+  };
+  const kind = FEEDBACK_KINDS[body.kind ?? ''] ? body.kind! : '';
+  const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const text = typeof body.text === 'string' ? body.text.trim().slice(0, 1000) : '';
+  if (!kind && !text) return apiError('Cuéntanos algo antes de enviar.', 400);
+  const contact = clean(body.contact, 80);
+  const c = body.ctx ?? {};
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
+
+  const requester = await getUserFromToken(request, env);
+  const who = requester ? `${requester.name} (${requester.email})` : 'Visitante sin cuenta';
+  const verdicts: Record<string, string> = { direct: 'llega sin cargar', stops: 'con paradas', 'charge-first': 'debe cargar antes de salir', 'no-station': 'no llega (sin estación)' };
+  const trip = [
+    clean(c.vehicle, 60),
+    num(c.battery) !== null ? `sale con ${num(c.battery)}%` : '',
+    clean(c.dest, 80) ? `a ${clean(c.dest, 80)}` : '',
+    num(c.km) !== null ? `${num(c.km)} km` : '',
+    num(c.stops) ? `${num(c.stops)} parada(s)` : '',
+    verdicts[c.verdict ?? ''] ?? '',
+    num(c.arrivePct) !== null && c.verdict && ['direct', 'stops'].includes(c.verdict) ? `llega con ${num(c.arrivePct)}%` : '',
+  ].filter(Boolean).join(' · ');
+  const lines = [
+    kind ? FEEDBACK_KINDS[kind] : '💬 Comentario',
+    text ? `"${text}"` : '',
+    `De: ${who}`,
+    contact ? `Contacto que dejó: ${contact}` : '',
+    trip ? `Viaje: ${trip}` : 'Viaje: todavía no había calculado uno',
+    [clean(c.screen, 40), clean(c.device, 40)].filter(Boolean).join(' · '),
+  ].filter(Boolean);
+  ctx.waitUntil(notifyAdmin(env, 'Comentario del planificador (beta)', lines.join('\n')));
+  if (env.DB) {
+    ctx.waitUntil(env.DB.prepare("INSERT INTO ops_log (op, ok, detail) VALUES ('trip_feedback', 1, ?)")
+      .bind(JSON.stringify({ kind: kind || 'text' })).run().then(() => undefined).catch(() => undefined));
+  }
+  return json({ ok: true });
+}
+
 function inGuatemalaArea(lat: number, lng: number): boolean {
   // Guatemala y un margen para viajes a la frontera (México, Belice, Honduras, El Salvador).
   return lat >= 12.5 && lat <= 18.6 && lng >= -93.5 && lng <= -87.0;
@@ -3567,6 +3622,7 @@ export default {
       // Planificador de viaje (dic 2026)
       if (path === 'trip/route' && request.method === 'POST') return handleTripRoute(request, env, ctx);
       if (path === 'trip/places' && request.method === 'GET') return handleTripPlaces(request, env, url);
+      if (path === 'trip/feedback' && request.method === 'POST') return handleTripFeedback(request, env, ctx);
 
       // Scan: GET /api/scan
       if (path === 'scan' && request.method === 'GET') return handleGetScan(env);
