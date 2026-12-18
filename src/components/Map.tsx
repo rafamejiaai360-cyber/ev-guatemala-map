@@ -468,8 +468,12 @@ function TripLayer() {
   const trip = useStore((s) => s.tripView);
   const seq = trip?.seq;
   useEffect(() => {
-    const t = useStore.getState().tripView;
+    const { tripView: t, tripFollow, routeFollow } = useStore.getState();
     if (!t || t.line.length < 2) return;
+    // Siguiendo el viaje, el mapa va pegado al usuario: un recálculo no debe
+    // alejarlo para mostrar toda la ruta (salvo "Ver ruta en el mapa", que
+    // pausa el seguimiento antes de pedirlo).
+    if (tripFollow && routeFollow) return;
     // En computadora el mapa ya ocupa solo el área libre; en celular se deja
     // aire arriba (filtros) y abajo (barra del viaje y pestañas).
     const wide = window.matchMedia('(min-width: 1024px)').matches;

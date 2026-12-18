@@ -20,10 +20,11 @@ function loadBattery() {
 const waze = (lat: number, lng: number) => `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
 const pctLabel = (n: number) => `${Math.max(0, Math.round(n))}%`;
 
-export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
+export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStartFollow }: {
   onBack: () => void;
   onOpenStation: (id: string) => void;
   onShowRoute: () => void;
+  onStartFollow: (route: TripRoute, plan: TripPlan, to: { lat: number; lng: number; name: string }) => void;
 }) {
   const { stations, selectedVehicle, myAdapters, userLocation, setUserLocation, setSheetRequest, setTripView } = useStore();
   const [from, setFrom] = useState<Place | null>(null);
@@ -105,7 +106,6 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
       <div className="m-trip-head">
         <div className="m-dbar">
           <button type="button" className="m-back" onClick={onBack}>{Icon.chevL}Mapa</button>
-          {plan && <button type="button" className="m-linkbtn" onClick={onShowRoute}>Ver ruta en el mapa</button>}
         </div>
         <h2>Planificar viaje</h2>
         <p className="m-sub">Te decimos si llegas, dónde cargar y cuánto tiempo. Para manejar, usa Waze en cada tramo.</p>
@@ -179,6 +179,22 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
 
         {plan && fresh && to && origin && (
           <TripResult plan={plan} route={fresh} origin={origin} to={to} nearEnd={nearEnd} onOpenStation={onOpenStation} />
+        )}
+        {/* Acciones fijas abajo (pedido de Rafa: "Ver ruta en el mapa" estaba
+            escondido arriba; ahora siempre a la vista mientras haya plan). */}
+        {plan && fresh && to && (
+          <div className="m-trip-actions">
+            <button type="button" className="m-trip-map" onClick={onShowRoute}>{Icon.map}Ver ruta en el mapa</button>
+            {(plan.kind === 'direct' || plan.kind === 'stops') && (
+              <button
+                type="button"
+                className="m-trip-follow"
+                onClick={() => onStartFollow(fresh, plan, { lat: to.lat, lng: to.lng, name: to.name })}
+              >
+                {Icon.nav}Seguir mi viaje
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
