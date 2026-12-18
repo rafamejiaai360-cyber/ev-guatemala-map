@@ -2141,7 +2141,43 @@ async function handleTrackVisit(request: Request, env: Env, rawBody: string): Pr
 // Privacidad: origen y destino solo se envían a openrouteservice para
 // calcular; aquí no se guardan (ni la IP). ops_log registra solo la
 // distancia o el motivo del fallo, para ver el uso contra el límite diario.
-const ORS_API = 'https://api.openrouteservice.org';
+// HeiGIT pasó el servicio de api.openrouteservice.org (apagado en nov 2026) a
+// api.heigit.org. Se prueban las rutas candidatas en orden y la primera que no
+// dé 404 queda recordada; ops_log anota cuál fue (`via`) para dejar fija la
+// correcta.
+const ORS_ROUTE_URLS = [
+  'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson',
+  'https://api.heigit.org/v2/directions/driving-car/geojson',
+  'https://api.openrouteservice.org/v2/directions/driving-car/geojson',
+];
+const ORS_PLACES_URLS = [
+  'https://api.heigit.org/openrouteservice/geocode/autocomplete',
+  'https://api.heigit.org/pelias/v1/autocomplete',
+  'https://api.heigit.org/geocode/autocomplete',
+  'https://api.openrouteservice.org/geocode/autocomplete',
+];
+const orsWorking: { route?: number; places?: number; placesLogged?: number } = {};
+
+// Pide a la primera dirección que responda (no 404 ni error de red).
+async function orsFetch(kind: 'route' | 'places', urls: string[], suffix: string, init: RequestInit): Promise<{ res: Response; via: number; tried: unknown[] }> {
+  const start = orsWorking[kind] ?? 0;
+  const order = [start, ...urls.map((_, i) => i).filter((i) => i !== start)];
+  const tried: unknown[] = [];
+  let lastErr: unknown = null;
+  for (const i of order) {
+    try {
+      const res = await fetch(urls[i] + suffix, init);
+      if (res.status === 404) { tried.push({ via: i, status: 404 }); continue; }
+      orsWorking[kind] = i;
+      return { res, via: i, tried };
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw e;
+      tried.push({ via: i, error: String(e).slice(0, 80) });
+      lastErr = e;
+    }
+  }
+  throw lastErr ?? new Error('sin dirección válida: ' + JSON.stringify(tried));
+}
 // Límite suave por visitante, en memoria del Worker (cada instancia lleva su
 // cuenta; no escribe en KV ni D1). Protege el cupo diario de un abuso.
 const TRIP_RL_MAX = 40;
@@ -2182,7 +2218,7 @@ async function handleTripRoute(request: Request, env: Env, ctx: ExecutionContext
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const res = await fetch(`${ORS_API}/v2/directions/driving-car/geojson`, {
+    const { res, via, tried } = await orsFetch('route', ORS_ROUTE_URLS, '', {
       method: 'POST',
       headers: { Authorization: env.ORS_API_KEY, 'Content-Type': 'application/json', Accept: 'application/geo+json, application/json' },
       body: JSON.stringify({
@@ -2198,7 +2234,7 @@ async function handleTripRoute(request: Request, env: Env, ctx: ExecutionContext
       const text = await res.text().catch(() => '');
       let code: number | undefined;
       try { code = (JSON.parse(text) as { error?: { code?: number } }).error?.code; } catch { /* no es JSON */ }
-      log(false, { status: res.status, code });
+      log(false, { status: res.status, code, via, tried });
       if (res.status === 429 || res.status === 403) return json({ error: 'El servicio de rutas alcanzó su límite por hoy. Intenta más tarde.', code: 'quota' }, 503);
       if (code === 2010 || code === 2009) return apiError('No encontramos una calle cerca del origen o del destino.', 422);
       return json({ error: 'No se pudo calcular la ruta. Intenta de nuevo.' }, 502);
@@ -2221,7 +2257,7 @@ async function handleTripRoute(request: Request, env: Env, ctx: ExecutionContext
     }
     const distanceKm = Math.round(((f?.properties?.summary?.distance ?? 0) / 1000) * 10) / 10;
     const durationMin = Math.round((f?.properties?.summary?.duration ?? 0) / 60);
-    log(true, { km: distanceKm });
+    log(true, { km: distanceKm, via, tried });
     return json({ distanceKm, durationMin, coords });
   } catch (e) {
     log(false, { error: (e as Error).name === 'AbortError' ? 'timeout' : String(e).slice(0, 120) });
@@ -2241,11 +2277,14 @@ async function handleTripPlaces(request: Request, env: Env, url: URL): Promise<R
   if (tripRateLimited(request)) return apiError('Demasiadas búsquedas seguidas. Intenta de nuevo en un rato.', 429);
   const params = new URLSearchParams({ text: q, 'boundary.country': 'GT', size: '6', lang: 'es' });
   try {
-    const res = await fetch(`${ORS_API}/geocode/autocomplete?${params}`, {
+    const { res, via, tried } = await orsFetch('places', ORS_PLACES_URLS, `?${params}`, {
       headers: { Authorization: env.ORS_API_KEY, Accept: 'application/json' },
     });
+    if (!res.ok || orsWorking.placesLogged !== via) {
+      orsWorking.placesLogged = via;
+      if (env.DB) await logOp(env.DB, 'trip_places', res.ok, { status: res.status, via, tried });
+    }
     if (!res.ok) {
-      if (env.DB) await logOp(env.DB, 'trip_places', false, { status: res.status });
       return json({ error: 'No se pudo buscar el lugar.' }, 502);
     }
     const data = await res.json() as { features?: { geometry?: { coordinates?: number[] }; properties?: { name?: string; label?: string; locality?: string; region?: string } }[] };
@@ -2259,7 +2298,8 @@ async function handleTripPlaces(request: Request, env: Env, url: URL): Promise<R
     if (placesCache.size > 2000) placesCache.clear();
     placesCache.set(key, { at: Date.now(), data: out });
     return json(out);
-  } catch {
+  } catch (e) {
+    if (env.DB) await logOp(env.DB, 'trip_places', false, { error: String(e).slice(0, 200) });
     return json({ error: 'No se pudo buscar el lugar.' }, 502);
   }
 }
