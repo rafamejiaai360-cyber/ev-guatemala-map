@@ -7,6 +7,7 @@ import {
   expectedPctAt, lastPassedStop, locateOnRoute, nextTarget, remainingRoute, routeKm,
 } from '../../utils/tripFollow';
 import { Icon } from './shared';
+import BatteryChart from './BatteryChart';
 
 // "Seguir mi viaje" (dic 2026, nivel 1 que eligió Rafa): con un viaje
 // planeado, el mapa sigue al usuario sobre la ruta (modo ruta) y esta barra
@@ -201,6 +202,26 @@ export function TripFollowBar({ onOpenPlan, onOpenStation }: { onOpenPlan: () =>
             onChange={(e) => setBattery(Number(e.target.value))}
             style={{ ['--fill' as string]: `${battery}%` }}
           />
+          {pos && (() => {
+            const exp = expectedPctAt(plan, pos.km);
+            const diff = battery - exp;
+            const goalPct = target?.kind === 'stop' ? target.stop.arrivePct : plan.arrivePct;
+            const goalName = target?.kind === 'stop' ? target.stop.candidate.station.name : to.name;
+            const est = Math.round(goalPct + diff);
+            return (
+              <>
+                <p className="m-follow-prev">
+                  Esperábamos ≈ {Math.round(exp)}% aquí.{' '}
+                  {Math.abs(diff) < 3
+                    ? <>Vas según el plan: llegarías a <b>{goalName}</b> con ≈ {Math.max(0, est)}%.</>
+                    : est >= 10
+                      ? <>Con {battery}% llegarías a <b>{goalName}</b> con ≈ {est}%.</>
+                      : <>Con {battery}% llegarías muy justo a <b>{goalName}</b>. Toca Recalcular para buscar dónde cargar.</>}
+                </p>
+                <BatteryChart plan={plan} hereKm={pos.km} adjustPct={battery} compact />
+              </>
+            );
+          })()}
           <div className="row">
             <button type="button" onClick={() => setEditing(false)}>Cancelar</button>
             <button type="button" className="pri" onClick={off ? () => void reroute() : () => void applyBattery()} disabled={busy}>{busy ? 'Calculando…' : 'Recalcular'}</button>

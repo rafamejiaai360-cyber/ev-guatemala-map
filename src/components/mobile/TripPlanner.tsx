@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import TripFeedback, { BetaBadge } from './TripFeedback';
+import BatteryChart from './BatteryChart';
+import { expectedPctAt, locateOnRoute, nextTarget, routeKm } from '../../utils/tripFollow';
 import { useStore } from '../../store/useStore';
 import type { ChargerStation } from '../../types';
 import { formatDuration, planTrip, stationsNear, type TripPlan, type TripRoute } from '../../utils/tripPlanner';
@@ -133,6 +135,15 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
 
   const noCar = !selectedVehicle || !(selectedVehicle.range_km > 0);
 
+  // "Ver plan" siguiendo el viaje (Rafa, 18 dic): muestra el viaje en curso,
+  // no el formulario vacío. "Planear otro viaje" vuelve al formulario.
+  const tripFollow = useStore((s) => s.tripFollow);
+  const [newTrip, setNewTrip] = useState(false);
+  useEffect(() => { if (!tripFollow) setNewTrip(false); }, [tripFollow]);
+  if (tripFollow && !newTrip) {
+    return <FollowOverview onBack={onBack} onOpenStation={onOpenStation} onNewTrip={() => setNewTrip(true)} onFeedback={() => setFbSeq((n) => n + 1)} fbSeq={fbSeq} />;
+  }
+
   return (
     <div className="m-trip">
       <div className="m-trip-head">
@@ -233,6 +244,73 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
         )}
 
         <TripFeedback plan={plan} battery={battery} dest={to?.name ?? null} screen="Planificador" openSeq={fbSeq} />
+      </div>
+    </div>
+  );
+}
+
+// ---------- Viaje en curso ----------
+function FollowOverview({ onBack, onOpenStation, onNewTrip, onFeedback, fbSeq }: {
+  onBack: () => void;
+  onOpenStation: (id: string) => void;
+  onNewTrip: () => void;
+  onFeedback: () => void;
+  fbSeq: number;
+}) {
+  const { stations, selectedVehicle, myAdapters, userLocation: loc } = useStore();
+  const follow = useStore((s) => s.tripFollow)!;
+  const { plan, route, to } = follow;
+  const cum = useMemo(() => routeKm(route), [route]);
+  const total = cum[cum.length - 1] || route.distanceKm;
+  const pos = loc && cum.length ? locateOnRoute(route, cum, loc.lat, loc.lng) : null;
+  const km = pos ? Math.min(total, pos.km) : null;
+  const now = km != null ? expectedPctAt(plan, km) : null;
+  const target = km != null ? nextTarget(plan, total, km) : null;
+  const nearEnd = useMemo(() => stationsNear(to.lat, to.lng, stations, selectedVehicle, myAdapters), [to, stations, selectedVehicle, myAdapters]);
+  const ok = plan.kind === 'direct' || plan.kind === 'stops';
+  const start: Place = { name: 'Punto de salida', lat: route.coords[0][0], lng: route.coords[0][1] };
+  const dest: Place = { name: to.name, lat: to.lat, lng: to.lng };
+
+  const live = (
+    <div className="m-live">
+      <div className="m-live-prog" aria-hidden="true"><i style={{ width: `${km != null && total ? (km / total) * 100 : 0}%` }} /></div>
+      <div className="m-live-grid">
+        <div><b>{km != null ? Math.round(km) : '–'}<small> / {Math.round(total)} km</small></b><small>recorrido</small></div>
+        <div><b>{now != null ? `≈ ${Math.round(now)}%` : '–'}</b><small>batería estimada</small></div>
+        <div><b>{ok ? pctLabel(plan.arrivePct) : '–'}</b><small>al llegar</small></div>
+      </div>
+      {target && (
+        <div className="m-live-next">
+          {target.kind === 'stop'
+            ? <>Próxima parada: <b>{target.stop.candidate.station.name}</b> en {Math.round(target.kmLeft)} km · carga hasta {pctLabel(target.stop.chargeToPct)} (≈ {formatDuration(target.stop.chargeMin)})</>
+            : <>Faltan <b>{Math.round(target.kmLeft)} km</b> para {to.name}.</>}
+        </div>
+      )}
+      {!pos && <div className="m-live-next">Buscando tu ubicación para marcar dónde vas…</div>}
+    </div>
+  );
+
+  return (
+    <div className="m-trip">
+      <div className="m-trip-head">
+        <div className="m-dbar">
+          <button type="button" className="m-back" onClick={onBack}>{Icon.chevL}Mapa</button>
+        </div>
+        <h2>Tu viaje en curso <BetaBadge /></h2>
+        <p className="m-sub">Hacia {to.name}. La batería es una estimación: si la tuya es otra, toca «Mi batería» en la barra del viaje. <button type="button" className="m-fb-link" onClick={onFeedback}>Opinar</button></p>
+      </div>
+      <div className="m-trip-body">
+        <TripResult
+          plan={plan} route={route} origin={start} to={dest} nearEnd={nearEnd} onOpenStation={onOpenStation}
+          hereKm={km} live={live}
+          actions={
+            <div className="m-trip-actions">
+              <button type="button" className="m-trip-map" onClick={onBack}>{Icon.map}Volver al mapa</button>
+              <button type="button" className="m-trip-map" onClick={onNewTrip}>Planear otro viaje</button>
+            </div>
+          }
+        />
+        <TripFeedback plan={plan} battery={plan.startPct} dest={to.name} screen="Viaje en curso" openSeq={fbSeq} />
       </div>
     </div>
   );
@@ -344,8 +422,11 @@ function PlaceField({ id, dot, placeholder, value, onChange, stations, extra }: 
 }
 
 // ---------- Resultado ----------
-function TripResult({ plan, route, origin, to, nearEnd, onOpenStation, actions }: {
+function TripResult({ plan, route, origin, to, nearEnd, onOpenStation, actions, hereKm, live }: {
   actions: ReactNode;
+  /** Siguiendo el viaje: dónde va el usuario (km) y la tarjeta en vivo. */
+  hereKm?: number | null;
+  live?: ReactNode;
   plan: TripPlan;
   route: TripRoute;
   origin: Place;
@@ -358,10 +439,11 @@ function TripResult({ plan, route, origin, to, nearEnd, onOpenStation, actions }
 
   return (
     <>
-      {plan.kind === 'direct' && (
+      {live}
+      {!live && plan.kind === 'direct' && (
         <Verdict tone="ok" mark="✓" title="Llegas sin parar" text={`Llegas a ${to.name} con ${pctLabel(plan.arrivePct)} de batería.`} />
       )}
-      {plan.kind === 'stops' && (
+      {!live && plan.kind === 'stops' && (
         <Verdict
           tone="stop"
           mark={String(plan.stops.length)}
@@ -369,16 +451,16 @@ function TripResult({ plan, route, origin, to, nearEnd, onOpenStation, actions }
           text={`Cargando unos ${formatDuration(plan.chargeMin)} en total, llegas a ${to.name} con ${pctLabel(plan.arrivePct)}.`}
         />
       )}
-      {plan.kind === 'charge-first' && (
+      {!live && plan.kind === 'charge-first' && (
         <Verdict tone="no" mark="!" title="Carga antes de salir"
           text={`Con ${plan.startPct}% no llegas con reserva ni a la primera estación del camino que le sirve a tu auto. Sal con al menos ${plan.needStartPct}%.`} />
       )}
-      {plan.kind === 'no-station' && (
+      {!live && plan.kind === 'no-station' && (
         <Verdict tone="no" mark="!" title="No hay estaciones para tu auto en este camino"
           text={`Te quedarías en la reserva cerca del km ${Math.round(plan.runOutKm ?? 0)}. ${plan.candidates.length ? 'Las estaciones del camino quedan demasiado lejos entre sí para tu batería.' : 'No encontramos estaciones compatibles con tu auto a lo largo de la ruta.'}`} />
       )}
 
-      {ok && (
+      {ok && !live && (
         <div className="m-trip-sum">
           <div><b>{Math.round(plan.totalKm)} km</b><small>distancia</small></div>
           <div><b>{formatDuration(plan.driveMin + plan.chargeMin)}</b><small>{plan.chargeMin ? 'con las cargas' : 'manejando'}</small></div>
@@ -443,8 +525,8 @@ function TripResult({ plan, route, origin, to, nearEnd, onOpenStation, actions }
         </>
       )}
 
-      <div className="m-sect">Altura y batería</div>
-      <TripChart plan={plan} />
+      <div className="m-sect">Tu batería en el camino</div>
+      <BatteryChart plan={plan} hereKm={hereKm} />
 
       {nearEnd.length > 0 && (
         <>
@@ -499,42 +581,6 @@ function Verdict({ tone, mark, title, text }: { tone: 'ok' | 'stop' | 'no'; mark
     <div className={`m-trip-verdict ${tone}`}>
       <span className="dot">{mark}</span>
       <div><b>{title}</b><p>{text}</p></div>
-    </div>
-  );
-}
-
-// Gráfica: altura del camino (relleno gris) y batería (línea verde), con la
-// reserva marcada. Todo con la misma escala de km.
-function TripChart({ plan }: { plan: TripPlan }) {
-  const pts = plan.chart;
-  if (pts.length < 2) return null;
-  const W = 340, H = 130, L = 30, R = 8, T = 10, B = 20;
-  const w = W - L - R, h = H - T - B;
-  const total = pts[pts.length - 1].km || 1;
-  const eMin = Math.min(...pts.map((p) => p.ele));
-  const eMax = Math.max(...pts.map((p) => p.ele), eMin + 200);
-  const x = (km: number) => L + (km / total) * w;
-  const ye = (e: number) => T + h - ((e - eMin) / (eMax - eMin)) * h * 0.9;
-  const yb = (p: number) => T + h - (Math.max(0, Math.min(100, p)) / 100) * h;
-  const area = `M${x(0)},${T + h} ${pts.map((p) => `L${x(p.km).toFixed(1)},${ye(p.ele).toFixed(1)}`).join(' ')} L${x(total)},${T + h} Z`;
-  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.km).toFixed(1)},${yb(p.pct).toFixed(1)}`).join(' ');
-  const step = total > 300 ? 100 : total > 120 ? 50 : total > 40 ? 20 : 10;
-  const ticks: number[] = [];
-  for (let k = 0; k <= total; k += step) ticks.push(k);
-  return (
-    <div className="m-trip-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Altura del camino y batería estimada">
-        <path d={area} className="ele" />
-        <line x1={L} x2={W - R} y1={yb(10)} y2={yb(10)} className="res" />
-        <text x={W - R} y={yb(10) - 3} className="res-t" textAnchor="end">reserva 10%</text>
-        <path d={line} className="bat" />
-        {[0, 50, 100].map((v) => <text key={v} x={L - 5} y={yb(v) + 3} textAnchor="end" className="ax">{v}%</text>)}
-        {ticks.map((k) => <text key={k} x={x(k)} y={H - 5} textAnchor="middle" className="ax">{k} km</text>)}
-      </svg>
-      <div className="cap">
-        <span><i className="b" />batería estimada</span>
-        <span><i className="e" />altura ({Math.round(eMin).toLocaleString('es-GT')}–{Math.round(eMax).toLocaleString('es-GT')} m)</span>
-      </div>
     </div>
   );
 }

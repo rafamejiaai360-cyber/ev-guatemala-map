@@ -291,7 +291,7 @@ export default function MobileShell() {
     >
       {/* Aviso del modo ruta: "Ver" vuelve al mapa con la estación marcada */}
       <RouteAlertCard
-        alert={routeAlert}
+        alert={tripOpen ? null : routeAlert}
         onDismiss={dismissRouteAlert}
         onOpen={(id) => { goTab('map'); changeMode('map'); setSelectedStationId(id); }}
       />
