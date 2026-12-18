@@ -2142,17 +2142,17 @@ async function handleTrackVisit(request: Request, env: Env, rawBody: string): Pr
 // calcular; aquí no se guardan (ni la IP). ops_log registra solo la
 // distancia o el motivo del fallo, para ver el uso contra el límite diario.
 // HeiGIT pasó el servicio de api.openrouteservice.org (apagado en nov 2026) a
-// api.heigit.org. Se prueban las rutas candidatas en orden y la primera que no
-// dé 404 queda recordada; ops_log anota cuál fue (`via`) para dejar fija la
-// correcta.
+// api.heigit.org. Confirmadas el 18 dic 2026 (ops_log): rutas en
+// /openrouteservice/v2/..., búsqueda en /pelias/v1/autocomplete. Si alguna da
+// 404 se prueba la siguiente; ops_log anota cuál respondió (`via`).
 const ORS_ROUTE_URLS = [
   'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson',
   'https://api.heigit.org/v2/directions/driving-car/geojson',
   'https://api.openrouteservice.org/v2/directions/driving-car/geojson',
 ];
 const ORS_PLACES_URLS = [
-  'https://api.heigit.org/openrouteservice/geocode/autocomplete',
   'https://api.heigit.org/pelias/v1/autocomplete',
+  'https://api.heigit.org/openrouteservice/geocode/autocomplete',
   'https://api.heigit.org/geocode/autocomplete',
   'https://api.openrouteservice.org/geocode/autocomplete',
 ];

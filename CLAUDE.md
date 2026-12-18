@@ -928,8 +928,9 @@ estación y al final "📢 Novedades de estaciones de carga:
 <origen>/comunidad/compartir" (todo en `text`, sin `url`, para que la vista
 previa sea la de la estación).
 
-**Planificador de viaje (dic 2026, rama `planificador-viaje`, en prueba,
-pendiente de visto bueno de Rafa)**: no es navegación tipo Waze (decisión
+**Planificador de viaje (dic 2026, rama `planificador-viaje`, probado por Rafa
+en la vista previa de la rama y publicado en prod el 18 dic 2026 con su visto
+bueno)**: no es navegación tipo Waze (decisión
 acordada): dice si llegas con tu batería, dónde cargar y cuánto tiempo, y
 manda a Waze tramo por tramo. Maqueta aprobada:
 https://claude.ai/artifact/REZxdWv5fN6RZxPpWfkUab
@@ -956,7 +957,8 @@ https://claude.ai/artifact/REZxdWv5fN6RZxPpWfkUab
 - **Dirección del servicio**: `api.openrouteservice.org` se apagó en nov 2026;
   ahora es `api.heigit.org`. El Worker prueba direcciones candidatas
   (`ORS_ROUTE_URLS` / `ORS_PLACES_URLS`) y anota en `ops_log` cuál respondió
-  (`via`); dejar fija la correcta tras la primera prueba real.
+  (`via`). Confirmadas el 18 dic 2026: `api.heigit.org/openrouteservice/v2/…`
+  y `api.heigit.org/pelias/v1/autocomplete` (van primero).
 - **Secreto en Cloudflare (18 dic 2026, lo guardó Rafa)**: `ORS_API_KEY`
   como **Secret** en el Worker `ev-guatemala-map`, marcado para Production
   **y Previews**. Las vistas previas por rama leen "Previews Base", no
