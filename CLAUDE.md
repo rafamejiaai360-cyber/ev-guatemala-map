@@ -985,6 +985,13 @@ Cálculos en `utils/tripFollow.ts` (ubicar en la ruta, batería esperada, ruta
 restante). Mientras sigue, `TripLayer` no aleja el mapa al recalcular. Apagar
 el modo ruta termina el seguimiento. La ubicación no sale del teléfono (salvo
 el punto de partida al pedir "Recalcular ruta", igual que al planear).
+Primera prueba de Rafa: la barra fija abajo tapaba el plan al bajar → los
+dos botones van ahora debajo del resumen (sin flotar). Y "los menús se roban
+el mapa": **pantalla de manejo** (`data-drive` en `.m-shell`, celular con
+modo ruta en la pestaña Mapa): se esconden marca, Mapa/Lista, filtros y barra
+de pestañas; barras del viaje arriba, aviso de estación cercana abajo. **Celular
+acostado** (`max-height: 520px`): marca + Mapa/Lista + contador en una fila,
+pestañas compactas sin texto, sin +/− del mapa, barras en columna izquierda.
 Sin migración.
 
 **Investigación de estaciones faltantes + editar pendientes (16 dic 2026, rama

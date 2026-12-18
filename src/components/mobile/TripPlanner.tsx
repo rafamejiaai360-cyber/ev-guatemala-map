@@ -178,23 +178,25 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
         {error && <p className="m-trip-error" role="alert">{error}</p>}
 
         {plan && fresh && to && origin && (
-          <TripResult plan={plan} route={fresh} origin={origin} to={to} nearEnd={nearEnd} onOpenStation={onOpenStation} />
-        )}
-        {/* Acciones fijas abajo (pedido de Rafa: "Ver ruta en el mapa" estaba
-            escondido arriba; ahora siempre a la vista mientras haya plan). */}
-        {plan && fresh && to && (
-          <div className="m-trip-actions">
-            <button type="button" className="m-trip-map" onClick={onShowRoute}>{Icon.map}Ver ruta en el mapa</button>
-            {(plan.kind === 'direct' || plan.kind === 'stops') && (
-              <button
-                type="button"
-                className="m-trip-follow"
-                onClick={() => onStartFollow(fresh, plan, { lat: to.lat, lng: to.lng, name: to.name })}
-              >
-                {Icon.nav}Seguir mi viaje
-              </button>
-            )}
-          </div>
+          <TripResult
+            plan={plan} route={fresh} origin={origin} to={to} nearEnd={nearEnd} onOpenStation={onOpenStation}
+            actions={
+              // Justo debajo del resumen, a la vista sin bajar (Rafa veía
+              // "Ver ruta en el mapa" escondido; fija abajo tapaba el plan).
+              <div className="m-trip-actions">
+                <button type="button" className="m-trip-map" onClick={onShowRoute}>{Icon.map}Ver ruta en el mapa</button>
+                {(plan.kind === 'direct' || plan.kind === 'stops') && (
+                  <button
+                    type="button"
+                    className="m-trip-follow"
+                    onClick={() => onStartFollow(fresh, plan, { lat: to.lat, lng: to.lng, name: to.name })}
+                  >
+                    {Icon.nav}Seguir mi viaje
+                  </button>
+                )}
+              </div>
+            }
+          />
         )}
       </div>
     </div>
@@ -307,7 +309,8 @@ function PlaceField({ id, dot, placeholder, value, onChange, stations, extra }: 
 }
 
 // ---------- Resultado ----------
-function TripResult({ plan, route, origin, to, nearEnd, onOpenStation }: {
+function TripResult({ plan, route, origin, to, nearEnd, onOpenStation, actions }: {
+  actions: ReactNode;
   plan: TripPlan;
   route: TripRoute;
   origin: Place;
@@ -347,6 +350,7 @@ function TripResult({ plan, route, origin, to, nearEnd, onOpenStation }: {
           <div><b>{pctLabel(plan.arrivePct)}</b><small>al llegar</small></div>
         </div>
       )}
+      {actions}
 
       {ok && (
         <>

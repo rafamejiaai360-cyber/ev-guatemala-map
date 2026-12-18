@@ -103,6 +103,7 @@ export default function MobileShell() {
   const [tripMounted, setTripMounted] = useState(false);
   const tripView = useStore((s) => s.tripView);
   const tripFollow = useStore((s) => s.tripFollow);
+  const routeMode = useStore((s) => s.routeMode);
   // El botón del mapa pide abrirlo (openTripPlanner sube tripOpenSeq).
   useEffect(() => useStore.subscribe((st, prev) => {
     if (st.tripOpenSeq === prev.tripOpenSeq) return;
@@ -281,7 +282,13 @@ export default function MobileShell() {
   }, [filteredStations, query, userLocation]);
 
   return (
-    <div className="m-shell" data-mode={mode} data-side={sideFolded ? 'hidden' : 'shown'}>
+    <div
+      className="m-shell"
+      data-mode={mode}
+      data-side={sideFolded ? 'hidden' : 'shown'}
+      // Pantalla de manejo: modo ruta en el mapa del celular (ver mobile.css).
+      data-drive={routeMode && !isWide && tab === 'map' && mode === 'map' ? '' : undefined}
+    >
       {/* Aviso del modo ruta: "Ver" vuelve al mapa con la estación marcada */}
       <RouteAlertCard
         alert={routeAlert}
