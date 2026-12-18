@@ -79,6 +79,20 @@ motor, no solo en un video.
 - Para que las capturas muestren datos reales, servir `/api/stations` con
   las estaciones públicas de D1 (consulta MCP) en vez de la semilla.
 
+## Versión 4 (18 dic 2026)
+
+- **Subtítulos**: guardar los tiempos por palabra que devuelve ElevenLabs en
+  `voz/vN.words.json`; el motor los muestra solo. `"captions": false` en el
+  cierre.
+- **Apertura con toma real** (`"bg"` en la escena hook): un clip de 5 s con
+  `creative_generate_video` (bytedance-seedance-v2.5, 9:16, 720p,
+  generate_audio false, prompt con "no logos, no text, no people"). Revisar
+  el clip (hoja de cuadros) antes de usarlo. Pedir permiso a Rafa antes de
+  generar más de uno: cada clip gasta ≈ 11 % de los créditos del mes.
+- **Efectos propios** con `eleven_text_to_sound_v3` → `public/sfx/<nombre>.mp3`
+  (normalizar con `loudnorm=I=-18:TP=-2`).
+- Revisar siempre saldo con `account_get_usage` y costo con `estimate_only`.
+
 ## Lecciones aprendidas (no repetir)
 
 - **No usar perspectiva 3D** en el teléfono: deja bloques grises en

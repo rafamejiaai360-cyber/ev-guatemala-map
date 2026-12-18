@@ -52,3 +52,9 @@ El MP4 no se sube al repositorio (se le manda a Rafa).
 - Efectos sueltos en cualquier escena: `"sfx": [{ "t": 1.9, "type": "pop" }]` (tipos: whoosh, tap, swish, pop, notify, success, chime).
 - Texto bajo el QR del cierre: `"qrLabel"` (por defecto "Escanea para unirte").
 - Música propia por video: `"music": "music-<video>.mp3"` en `public/sfx/`.
+
+## Subir de nivel (18 dic 2026, segunda pasada)
+
+- **Subtítulos palabra por palabra**, automáticos: si junto a `voz/vN.mp3` existe `voz/vN.words.json` (`[{"w","s","e"}]`, tiempos que ElevenLabs entrega al generar la voz), `render.mjs` los carga y el motor los muestra abajo, con la palabra que suena en verde. Las líneas nunca terminan en "de", "y", "con"… Se apagan por escena con `"captions": false` (el cierre ya muestra la dirección) o en todo el video con `"captions": false` arriba.
+- **Video de fondo (B-roll)** en cualquier escena: `"bg": { "src": "broll/carretera.mp4", "until": 2.5, "dim": 0.12 }` (fuerte hasta `until`, luego queda tenue). Va en `marketing/videos/<video>/broll/`. Se genera con ElevenLabs (Seedance 2.5, 9:16, sin audio) y se escala a 1080×1920 a 60 cps con ffmpeg.
+- **Efectos propios**: cualquier `public/sfx/<nombre>.mp3` se usa con `"sfx": [{ "t": 4.3, "type": "<nombre>" }]` (p. ej. `charge`, sonido de conectar el cargador hecho con ElevenLabs).

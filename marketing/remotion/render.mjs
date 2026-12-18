@@ -50,6 +50,8 @@ function mixAudio(v, src, { total, cues }, out) {
   const vox = []; let acc = 0;
   for (const s of v.scenes) { if (s.voice) vox.push({ file: path.join(src, s.voice), t: acc + (s.voiceAt ?? 0.3) }); acc += s.dur; }
   vox.forEach((x) => args.push('-i', x.file));
+  // Efectos con nombre propio (p. ej. "charge" → public/sfx/charge.mp3) también valen.
+  for (const c of cues) if (!SFX[c.type] && fs.existsSync(path.join(HERE, 'public/sfx', c.type + '.mp3'))) SFX[c.type] = [c.type, 0.6];
   const fx = cues.filter((c) => SFX[c.type]);
   fx.forEach((c) => args.push('-i', path.join(HERE, 'public/sfx', SFX[c.type][0] + '.mp3')));
   const ms = (t) => Math.max(0, Math.round(t * 1000));
@@ -79,13 +81,18 @@ async function sync(only) {
     if (!only || only === name) {
       fs.rmSync(dst, { recursive: true, force: true });
       fs.mkdirSync(dst, { recursive: true });
-      if (fs.existsSync(path.join(src, 'img'))) fs.cpSync(path.join(src, 'img'), path.join(dst, 'img'), { recursive: true });
+      for (const d of ['img', 'broll']) if (fs.existsSync(path.join(src, d))) fs.cpSync(path.join(src, d), path.join(dst, d), { recursive: true });
       const c = cues(v.scenes);
       fs.writeFileSync(path.join(dst, 'cues.json'), JSON.stringify(c));
       if (v.scenes.some((s) => s.voice) || v.music) mixAudio(v, src, c, path.join(dst, 'audio.wav'));
       else execFileSync('python3', ['-I', AUDIO_PY, path.join(dst, 'cues.json'), path.join(dst, 'audio.wav')], { stdio: 'inherit' });
     }
     if (fs.existsSync(path.join(dst, 'audio.wav'))) v.audio = 'audio.wav';
+    // Subtítulos (18 dic 2026): tiempos por palabra de ElevenLabs en voz/vN.words.json
+    for (const s of v.scenes) {
+      const wj = s.voice && path.join(src, s.voice.replace(/\.mp3$/, '.words.json'));
+      if (wj && fs.existsSync(wj)) s.words = JSON.parse(fs.readFileSync(wj, 'utf8'));
+    }
     // Código QR en el cierre: "qrUrl" en la escena outro (p. ej. .../comunidad/video)
     const qrUrl = v.scenes.find((s) => s.qrUrl)?.qrUrl;
     if (qrUrl) v.qr = (await QRCode.toString(qrUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#050906', light: '#ffffff' } }))

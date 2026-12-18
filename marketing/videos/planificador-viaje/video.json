@@ -1,11 +1,11 @@
 {
   "name": "planificador-viaje",
-  "about": "Lanzamiento del Planificador de viaje + Seguir mi viaje (18 dic 2026). Capturas reales en img/ (390x844 a 3x) con las 132 estaciones públicas de la base de producción; viaje real calculado por la app: zona 10 → Quetzaltenango, Hyundai Kona Electric al 45 %, una parada de 20 min (Audi Guatemala, zona 10) y llegada con 17 %. La línea de la ruta en las capturas es una aproximación de la CA-1 (el servicio de rutas no se puede llamar desde el ambiente de captura).",
+  "about": "Lanzamiento del Planificador de viaje + Seguir mi viaje (18 dic 2026). Capturas reales en img/ (390x844 a 3x) con las 132 estaciones públicas de la base de producción; viaje real calculado por la app: zona 10 → Quetzaltenango, Hyundai Kona Electric al 45 %, una parada de 20 min (Audi Guatemala, zona 10) y llegada con 17 %. La línea de la ruta en las capturas es una aproximación de la CA-1 (el servicio de rutas no se puede llamar desde el ambiente de captura). Apertura con toma cinematográfica generada (ElevenLabs, Seedance 2.5, sin marcas) y subtítulos palabra por palabra.",
   "css": ".dim{position:absolute;inset:0;width:1170px;height:2532px} .center{display:flex;flex-direction:column;align-items:center;gap:40px} .circ{width:330px;height:330px;border-radius:50%;background:rgba(17,24,20,.92);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(34,197,94,.18)} .circ svg{width:170px;height:170px} .pill{padding:24px 46px;border-radius:999px;background:rgba(17,24,20,.92);color:#fff;font-size:50px;font-weight:600;white-space:nowrap} .pill b{color:#22c55e}",
   "scenes": [
     {
       "type": "hook",
-      "dur": 6.4,
+      "dur": 8.2,
       "title": "¿Llegas a Xela\n*con tu batería?*",
       "trip": {
         "from": "Ciudad de Guatemala",
@@ -15,23 +15,29 @@
         "endPct": 17,
         "chargeLabel": "Carga 20 min",
         "arriveLabel": "Llegas con 17%",
-        "routeAt": 0.45,
-        "chargeAt": 1.9,
-        "departAt": 3.3,
-        "arriveAt": 5.3
+        "routeAt": 2.9,
+        "chargeAt": 4.3,
+        "departAt": 5.6,
+        "arriveAt": 7.3
       },
       "sfx": [
         {
-          "t": 1.9,
-          "type": "pop"
+          "t": 4.3,
+          "type": "charge"
         },
         {
-          "t": 5.3,
+          "t": 7.3,
           "type": "success"
         }
       ],
       "voice": "voz/v1.mp3",
-      "voiceAt": 0.4
+      "voiceAt": 0.4,
+      "titleAt": 2.5,
+      "bg": {
+        "src": "broll/carretera.mp4",
+        "until": 2.5,
+        "dim": 0.12
+      }
     },
     {
       "type": "phone",
@@ -351,7 +357,7 @@
     },
     {
       "type": "outro",
-      "dur": 7.6,
+      "dur": 7.0,
       "tagline": "Planea tu viaje eléctrico\npor Guatemala.",
       "cta": "Planea tu próximo viaje.",
       "url": "www.movilidadelectricagt.com",
@@ -360,7 +366,8 @@
       "voice": "voz/v9.mp3",
       "voiceAt": 0.6,
       "ctaAt": 4.4,
-      "urlAt": 2.2
+      "urlAt": 2.2,
+      "captions": false
     }
   ],
   "music": "music-planificador.mp3"

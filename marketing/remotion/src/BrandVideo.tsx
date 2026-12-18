@@ -8,7 +8,7 @@
   No se edita para cada video: cada video es su video.json.
 */
 import React from 'react';
-import { AbsoluteFill, Img, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Audio } from '@remotion/media';
 import type { Cam, Scene, TripHookCfg, VideoProps } from './types';
 import { sceneAt, timeline } from './timeline';
@@ -110,6 +110,22 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
       <div style={{ position: 'absolute', left: b2x - 500, top: b2y - 500, width: 1000, height: 1000, borderRadius: '50%',
         background: 'radial-gradient(closest-side, rgba(16,185,129,.10), transparent)' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 90% 70% at 50% 55%, transparent 55%, rgba(0,0,0,.55) 100%)', zIndex: 3 }} />
+
+      {/* Video de fondo (B-roll) de la escena: fuerte al inicio y luego tenue */}
+      {SC.filter((S) => S.bg).map((S) => {
+        const tt = T - S.start;
+        if (tt < -0.1 || tt > S.dur + 0.1) return null;
+        const until = S.bg!.until ?? S.dur, dim = S.bg!.dim ?? 0;
+        const o = Math.min(eo(p(tt, 0, 0.5)), lerp(1, dim, eio(p(tt, until, until + 0.7))), 1 - eo(p(tt, S.dur - 0.45, S.dur)));
+        return (
+          <Sequence key={'bg' + S.i} from={Math.round(S.start * fps)} durationInFrames={Math.round(S.dur * fps)} layout="none">
+            <div style={{ position: 'absolute', inset: 0, zIndex: 2, ...vis(o) }}>
+              <OffthreadVideo src={staticFile(base + S.bg!.src)} muted style={{ width: 1080, height: 1920, objectFit: 'cover', transform: `scale(${1.04 + 0.05 * p(tt, 0, S.dur)})` }} />
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(rgba(5,9,6,.78) 0, rgba(5,9,6,.15) 32%, rgba(5,9,6,.1) 60%, rgba(5,9,6,.7) 100%)' }} />
+            </div>
+          </Sequence>
+        );
+      })}
 
       {s.type === 'hook' && s.trip ? <TripHook tau={tau} dur={s.dur} c={s.trip} /> : null}
       {s.type === 'hook' && !s.trip ? <MapHook tau={tau} dur={s.dur} pinAt={s.pinAt ?? 1.6} /> : null}
@@ -223,6 +239,8 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
             transform: `translateY(${(1 - q) * 46 - outK * 20}px) scale(${0.96 + 0.04 * qc})` }}>{w.w}</span>;
         })}
       </div>
+
+      {V.captions !== false && s.captions !== false && s.words?.length ? <Captions s={s} tau={tau} /> : null}
 
       {s.type === 'outro' ? <Outro s={s} tau={tau} T={T} spr={spr} qr={V.qr} /> : null}
     </AbsoluteFill>
@@ -388,7 +406,7 @@ const TRIP_HILLS = 'M-40 1120 L 120 980 L 230 1040 L 330 900 L 420 960 L 520 101
 
 const TripHook: React.FC<{ tau: number; dur: number; c: TripHookCfg }> = ({ tau, dur, c }) => {
   const routeAt = c.routeAt ?? 0.45, chargeAt = c.chargeAt ?? 1.9, departAt = c.departAt ?? 3.3, arriveAt = c.arriveAt ?? 5.3;
-  const k = Math.min(eo(p(tau, 0, 0.7)), 1 - eo(p(tau, dur - 0.45, dur)));
+  const k = Math.min(eo(p(tau, Math.max(0, routeAt - 0.6), Math.max(0.7, routeAt + 0.1))), 1 - eo(p(tau, dur - 0.45, dur)));
   const zoom = 1 + eio(p(tau, 0, dur)) * 0.06;
   const draw = eio(p(tau, routeAt, routeAt + 1.2));
   // Posición del carro: A → estación (antes de cargar) → B
@@ -415,10 +433,10 @@ const TripHook: React.FC<{ tau: number; dur: number; c: TripHookCfg }> = ({ tau,
           <filter id="tglow"><feGaussianBlur stdDeviation="9" /></filter>
         </defs>
         <g mask="url(#tmask)">
-          <path d={TRIP_HILLS} fill="url(#thill)" opacity={eo(p(tau, 0, 1.2))} />
+          <path d={TRIP_HILLS} fill="url(#thill)" opacity={eo(p(tau, routeAt - 0.5, routeAt + 0.7))} />
           {ROADS.map((d, i) => (
             <path key={i} d={d} fill="none" stroke="#13321f" strokeWidth={i < 6 ? 10 : 5} strokeLinecap="round" opacity={0.8}
-              pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - eio(p(tau, 0.04 * i, 0.8 + 0.04 * i))} />
+              pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - eio(p(tau, routeAt - 0.5 + 0.04 * i, routeAt + 0.3 + 0.04 * i))} />
           ))}
         </g>
         {/* Ruta: brillo + línea + tramo recorrido */}
@@ -465,6 +483,49 @@ const TripHook: React.FC<{ tau: number; dur: number; c: TripHookCfg }> = ({ tau,
           {charging ? <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><Bolt size={52} fill="#fff" /></div> : null}
         </div>
         <div style={{ fontSize: 76, fontWeight: 800, letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums', width: 170, textAlign: 'right' }}>{Math.round(pct)}%</div>
+      </div>
+    </div>
+  );
+};
+
+// Subtítulos palabra por palabra (18 dic 2026): frases cortas, la palabra que
+// suena se pinta de verde. Tiempos reales de ElevenLabs (voz/vN.words.json).
+const WEAK = new Set(['de', 'del', 'y', 'o', 'con', 'en', 'el', 'la', 'los', 'las', 'tu', 'un', 'una', 'su', 'a', 'al', 'te', 'que', 'mi', 'por', 'para']);
+function chunks(ws: { w: string; s: number; e: number }[]) {
+  const out: { w: string; s: number; e: number }[][] = []; let cur: typeof ws = [];
+  const len = (c: typeof ws) => c.reduce((n, w) => n + w.w.length + 1, 0);
+  const flush = () => {
+    // nunca terminar una línea en "de", "y", "con"…: esas palabras pasan a la siguiente
+    const carry: typeof ws = [];
+    while (cur.length > 1 && WEAK.has(cur[cur.length - 1].w.toLowerCase())) carry.unshift(cur.pop()!);
+    if (cur.length) out.push(cur);
+    cur = carry;
+  };
+  for (const w of ws) {
+    if (cur.length && len(cur) + w.w.length > 26) flush();
+    cur.push(w);
+    if (/[.,:;?!»]$/.test(w.w) && len(cur) >= 9) flush();
+  }
+  if (cur.length) out.push(cur);
+  // una palabra sola ("sales.") se une a la línea anterior si cabe
+  for (let i = out.length - 1; i > 0; i--) if (out[i].length === 1 && len(out[i - 1]) + out[i][0].w.length <= 34) { out[i - 1].push(out[i][0]); out.splice(i, 1); }
+  return out;
+}
+const Captions: React.FC<{ s: Scene; tau: number }> = ({ s, tau }) => {
+  const t = tau - (s.voiceAt ?? 0.3);
+  const cs = chunks(s.words!);
+  const i = cs.findIndex((c, n) => t < (cs[n + 1]?.[0].s ?? c[c.length - 1].e + 0.5));
+  if (i < 0 || t < cs[0][0].s - 0.15) return null;
+  const c = cs[i];
+  const k = clamp((t - c[0].s + 0.15) / 0.18) * (1 - clamp((t - (c[c.length - 1].e + 0.35)) / 0.2));
+  return (
+    <div style={{ position: 'absolute', left: 60, right: 60, top: 1752, zIndex: 40, display: 'flex', justifyContent: 'center', ...vis(k) }}>
+      <div style={{ padding: '16px 30px', borderRadius: 26, background: 'rgba(5,9,6,.78)', border: '1.5px solid rgba(255,255,255,.08)', boxShadow: '0 10px 40px rgba(0,0,0,.45)',
+        fontSize: 50, fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1.15, textAlign: 'center', transform: `translateY(${(1 - k) * 10}px)` }}>
+        {c.map((w, n) => {
+          const on = t >= w.s - 0.04, now = t >= w.s - 0.04 && t < (c[n + 1]?.s ?? w.e + 0.4);
+          return <span key={n} style={{ color: now ? GREEN : on ? '#fff' : 'rgba(255,255,255,.45)', textShadow: now ? '0 0 24px rgba(34,197,94,.5)' : 'none' }}>{w.w}{n < c.length - 1 ? ' ' : ''}</span>;
+        })}
       </div>
     </div>
   );

@@ -9,8 +9,8 @@ export type Scene = {
   pulses?: { t0: number; t1?: number; x: number; y: number; color?: string }[];
   overlays?: Overlay[]; tagline?: string; cta?: string; url?: string;
   notify?: { t0: number; title: string; text?: string; app?: string; y?: number }; qrUrl?: string;
-  pinAt?: number; trip?: TripHookCfg; sfx?: { t: number; type: string }[]; qrLabel?: string; ctaAt?: number; urlAt?: number; voice?: string; voiceAt?: number;
+  pinAt?: number; trip?: TripHookCfg; sfx?: { t: number; type: string }[]; qrLabel?: string; bg?: { src: string; until?: number; dim?: number }; words?: { w: string; s: number; e: number }[]; captions?: boolean; ctaAt?: number; urlAt?: number; voice?: string; voiceAt?: number;
 };
-export type VideoProps = { name: string; css?: string; audio?: string; qr?: string; scenes: Scene[] };
+export type VideoProps = { name: string; css?: string; audio?: string; qr?: string; captions?: boolean; scenes: Scene[] };
 export type TripHookCfg = { from: string; to: string; startPct: number; chargeTo: number; endPct: number; chargeLabel?: string; arriveLabel?: string;
   routeAt?: number; chargeAt?: number; departAt?: number; arriveAt?: number };

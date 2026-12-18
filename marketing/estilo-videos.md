@@ -137,3 +137,18 @@ Se mantienen colores, letra, estructura y cierre; cambia la ejecución:
   real que calculó la app, no inventados.
 - Las capturas usan las estaciones reales de la base (consulta a D1 vía
   MCP, solo públicas) en lugar de la semilla, para que el plan sea el real.
+
+### Versión 4 (18 dic 2026, pedido de Rafa: "subir de nivel en general")
+
+- **Subtítulos siempre** (la mayoría ve sin sonido): frase corta abajo, la
+  palabra que suena en verde, sincronizados con la voz real.
+- **Apertura cinematográfica**: 2–3 s de una toma real-istica generada
+  (carretera de montaña, volcán, atardecer; carro sin marcas ni logos) que
+  pasa a la animación de la marca. Debe ser ambiente, nunca una "prueba" de
+  algo que la app hace.
+- **Sonidos a la medida** del tema (p. ej. conectar el cargador) en lugar
+  de solo los genéricos.
+- **Costos ElevenLabs (plan Starter ≈ 62.800 créditos/mes)**: voz ≈ 20–40
+  créditos por frase; música 51 s ≈ 380; efecto ≈ 8; video de 5 s Seedance
+  2.5 en 720p ≈ 7.000 (la estimación dice 14.000; 1080p ≈ 31.000). Por eso:
+  un solo clip corto por video, en 720p.
