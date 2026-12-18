@@ -992,7 +992,16 @@ modo ruta en la pestaña Mapa): se esconden marca, Mapa/Lista, filtros y barra
 de pestañas; barras del viaje arriba, aviso de estación cercana abajo. **Celular
 acostado** (`max-height: 520px`): marca + Mapa/Lista + contador en una fila,
 pestañas compactas sin texto, sin +/− del mapa, barras en columna izquierda.
-Sin migración.
+**La ruta pasa por las paradas** (segunda prueba de Rafa: "dice que cargaría
+en Santizo pero la ruta no pasa por ahí, debe ser muy apegado a lo real"): el
+plan se arma sobre la ruta directa (estaciones hasta 8 km fuera de ella); si
+alguna parada queda a > 0,3 km de la línea, se pide una segunda ruta con
+paradas intermedias (`POST /api/trip/route` acepta `via` [[lat,lng]…], máx.
+6) y el plan se recalcula sobre ese camino con las mismas paradas
+(`planTrip(..., fixed: {stopIds})`; `utils/tripRoute.ts`). Si la segunda
+ruta falla, queda la directa. Gasta 2 consultas de openrouteservice por plan
+con paradas (cacheadas por combinación de paradas). Lo mismo al recalcular
+siguiendo el viaje. Sin migración.
 
 **Investigación de estaciones faltantes + editar pendientes (16 dic 2026, rama
 `editar-pendientes`, probado por Rafa en staging y publicado en prod con su

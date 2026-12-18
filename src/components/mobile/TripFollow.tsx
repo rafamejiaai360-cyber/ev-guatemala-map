@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../../store/useStore';
 import { haversineKm } from '../../utils/geo';
-import { formatDuration, planTrip, type TripPlan, type TripRoute } from '../../utils/tripPlanner';
+import { formatDuration, type TripPlan, type TripRoute } from '../../utils/tripPlanner';
+import { fetchTripRoute, planThroughStops } from '../../utils/tripRoute';
 import {
   expectedPctAt, lastPassedStop, locateOnRoute, nextTarget, remainingRoute, routeKm,
 } from '../../utils/tripFollow';
@@ -69,20 +70,28 @@ export function TripFollowBar({ onOpenPlan, onOpenStation }: { onOpenPlan: () =>
     setEditing(true);
   }
 
-  /** Reemplaza el plan por uno nuevo con lo que falta del camino. */
-  function replan(newRoute: TripRoute, startPct: number): boolean {
+  /** Reemplaza el plan por uno nuevo con lo que falta del camino; si las
+   *  paradas nuevas quedan fuera de la línea, la ruta pasa por ellas. */
+  async function replan(newRoute: TripRoute, startPct: number): Promise<boolean> {
     const s = st();
-    const newPlan = planTrip(newRoute, s.stations, s.selectedVehicle, s.myAdapters, startPct);
-    if (!newPlan) { setError('No pudimos recalcular con tu auto. Revisa que esté elegido.'); return false; }
-    s.setTripFollow({ route: newRoute, plan: newPlan, to });
-    s.setTripView(viewFor(newRoute, newPlan, to));
+    const here = loc ?? { lat: newRoute.coords[0][0], lng: newRoute.coords[0][1] };
+    const r = await planThroughStops(newRoute, here, to, s.stations, s.selectedVehicle, s.myAdapters, startPct);
+    if (!r) { setError('No pudimos recalcular con tu auto. Revisa que esté elegido.'); return false; }
+    s.setTripFollow({ route: r.route, plan: r.plan, to });
+    s.setTripView(viewFor(r.route, r.plan, to));
     s.setRouteFollow(true);
     return true;
   }
 
-  function applyBattery() {
+  async function applyBattery() {
     if (!loc || !pos) { setError('Aún no tenemos tu ubicación.'); return; }
-    if (replan(remainingRoute(route, cum, pos, loc.lat, loc.lng), battery)) setEditing(false);
+    setBusy(true);
+    setError(null);
+    try {
+      if (await replan(remainingRoute(route, cum, pos, loc.lat, loc.lng), battery)) setEditing(false);
+    } finally {
+      setBusy(false);
+    }
   }
 
   /** Fuera de la ruta: pide una ruta nueva desde donde está. */
@@ -91,15 +100,9 @@ export function TripFollowBar({ onOpenPlan, onOpenStation }: { onOpenPlan: () =>
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/trip/route', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: [loc.lat, loc.lng], to: [to.lat, to.lng] }),
-      });
-      const data = await res.json().catch(() => ({})) as Partial<TripRoute> & { error?: string };
-      if (!res.ok || !data.coords) throw new Error(data.error || 'No se pudo recalcular la ruta.');
+      const fresh = await fetchTripRoute(loc, to);
       const b = editing ? battery : round5(pos ? expectedPctAt(plan, pos.km) : plan.startPct);
-      if (replan(data as TripRoute, b)) setEditing(false);
+      if (await replan(fresh, b)) setEditing(false);
     } catch (e) {
       setError(e instanceof Error && e.message !== 'Failed to fetch' ? e.message : 'Sin conexión para recalcular la ruta.');
     } finally {
@@ -200,7 +203,7 @@ export function TripFollowBar({ onOpenPlan, onOpenStation }: { onOpenPlan: () =>
           />
           <div className="row">
             <button type="button" onClick={() => setEditing(false)}>Cancelar</button>
-            <button type="button" className="pri" onClick={off ? () => void reroute() : applyBattery} disabled={busy}>Recalcular</button>
+            <button type="button" className="pri" onClick={off ? () => void reroute() : () => void applyBattery()} disabled={busy}>{busy ? 'Calculando…' : 'Recalcular'}</button>
           </div>
         </div>
       )}

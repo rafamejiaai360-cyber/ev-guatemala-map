@@ -25,6 +25,10 @@ export interface TripOptions {
   arrivePct: number;
 }
 
+/** Paradas ya elegidas (ids en orden): se evalúan sobre una ruta que pasa
+ *  por ellas, en lugar de buscar paradas nuevas. */
+export interface FixedStops { stopIds: string[] }
+
 export const DEFAULT_OPTIONS: TripOptions = { reservePct: 10, arrivePct: 15 };
 
 // ---- Modelo de consumo -----------------------------------------------------
@@ -226,7 +230,7 @@ const ceil5 = (n: number) => Math.ceil(n / 5) * 5;
 
 export function planTrip(
   route: TripRoute, stations: ChargerStation[], vehicle: Vehicle | null, myAdapters: ConnectorType[],
-  startPct: number, opts: TripOptions = DEFAULT_OPTIONS,
+  startPct: number, opts: TripOptions = DEFAULT_OPTIONS, fixed?: FixedStops,
 ): TripPlan | null {
   const car = tripVehicle(vehicle);
   if (!car || route.coords.length < 2) return null;
@@ -284,7 +288,32 @@ export function planTrip(
   let kind: TripPlan['kind'];
   let needStartPct: number | undefined;
   let runOutKm: number | undefined;
-  const found = search(0, startPct, 0, new Set());
+  // Con paradas fijas (ruta que ya pasa por ellas): se recorren en orden,
+  // cargando en cada una con la misma regla. Si alguna no aparece en esta
+  // ruta, se planea de cero.
+  const fixedFound = ((): Found | null => {
+    if (!fixed?.stopIds.length) return null;
+    const out: Option[] = [];
+    let pos = 0;
+    let b = startPct;
+    for (const id of fixed.stopIds) {
+      const c = candidates.find((x) => x.station.id === id && x.idx >= pos);
+      if (!c) return null;
+      const o = optionsFrom(pos, b, out.length === 0, new Set()).find((x) => x.c === c)
+        ?? (() => {
+          // Llega por debajo de la reserva: se muestra igual (es el plan real).
+          const arrive = b - legPct(pos, c.idx);
+          const maxPct = c.dc ? DC_MAX_PCT : AC_MAX_PCT;
+          const target = Math.max(arrive, Math.min(maxPct, ceil5(legPct(c.idx, last) + opts.arrivePct)));
+          return { c, arrive, target, chargeMin: Math.round((((target - arrive) / 100) * car.batteryKwh / c.avgKw) * 60), detourMin: 0, finishes: true, reachKm: c.km, backPct: 0 };
+        })();
+      out.push(o);
+      pos = c.idx;
+      b = o.target - o.backPct;
+    }
+    return { stops: out, time: 0 };
+  })();
+  const found = fixedFound ?? search(0, startPct, 0, new Set());
   const stops: TripStop[] = (found?.stops ?? []).map((o) => ({ candidate: o.c, arrivePct: o.arrive, chargeToPct: o.target, chargeMin: o.chargeMin }));
   if (found) {
     kind = stops.length ? 'stops' : 'direct';
