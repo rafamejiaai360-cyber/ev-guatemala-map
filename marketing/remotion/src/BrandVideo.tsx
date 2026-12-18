@@ -10,7 +10,7 @@
 import React from 'react';
 import { AbsoluteFill, Img, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Audio } from '@remotion/media';
-import type { Cam, Scene, TripHookCfg, VideoProps } from './types';
+import type { Cam, Callout, ChartCfg, Scene, TripHookCfg, VideoProps } from './types';
 import { sceneAt, timeline } from './timeline';
 
 const SW = 1170, SH = 2532, BEZ = 22;
@@ -147,9 +147,13 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
             <div style={{ position: 'relative', width: SW, height: SH, borderRadius: 138, overflow: 'hidden', background: '#fff', boxShadow: '0 0 0 10px #000' }}>
               {shots.map((name) => {
                 let o = 0;
-                if (name === curShot) o = hasPhone(s) && prevShot && prevShot !== curShot ? eo(p(tau, 0, 0.3)) : 1;
-                else if (name === prevShot && hasPhone(s) && prevShot !== curShot) o = 1;
-                return <Img key={name} src={staticFile(base + name)} style={{ position: 'absolute', left: 0, top: 0, width: SW, height: SH, zIndex: name === curShot ? 2 : 1, ...vis(o) }} />;
+                const changing = hasPhone(s) && !!prevShot && prevShot !== curShot && !!prev && hasPhone(prev);
+                const sw = changing && s.swipe !== false ? eo5(p(tau, 0, 0.5)) : 1;
+                let tx = 0;
+                if (name === curShot) { o = changing && s.swipe === false ? eo(p(tau, 0, 0.3)) : 1; tx = (1 - sw) * SW; }
+                else if (name === prevShot && changing) { o = 1; tx = -sw * SW * 0.3; }
+                return <Img key={name} src={staticFile(base + name)} style={{ position: 'absolute', left: 0, top: 0, width: SW, height: SH, zIndex: name === curShot ? 2 : 1,
+                  transform: tx ? `translateX(${tx}px)` : undefined, boxShadow: tx > 0 ? '-30px 0 60px rgba(0,0,0,.25)' : undefined, ...vis(o) }} />;
               })}
               {SC.map((S) => {
                 const keep = new Set((s.overlays || []).map((o) => o.html));
@@ -239,6 +243,9 @@ export const BrandVideo: React.FC<VideoProps> = (V) => {
             transform: `translateY(${(1 - q) * 46 - outK * 20}px) scale(${0.96 + 0.04 * qc})` }}>{w.w}</span>;
         })}
       </div>
+
+      {s.type === 'chart' && s.chart ? <BatteryChart c={s.chart} tau={tau} dur={s.dur} T={T} /> : null}
+      {(s.callouts || []).map((c, j) => <CalloutPill key={'c' + j} c={c} tau={tau} dur={s.dur} T={T} spr={spr} />)}
 
       {V.captions !== false && s.captions !== false && s.words?.length ? <Captions s={s} tau={tau} /> : null}
 
@@ -526,6 +533,107 @@ const Captions: React.FC<{ s: Scene; tau: number }> = ({ s, tau }) => {
           const on = t >= w.s - 0.04, now = t >= w.s - 0.04 && t < (c[n + 1]?.s ?? w.e + 0.4);
           return <span key={n} style={{ color: now ? GREEN : on ? '#fff' : 'rgba(255,255,255,.45)', textShadow: now ? '0 0 24px rgba(34,197,94,.5)' : 'none' }}>{w.w}{n < c.length - 1 ? ' ' : ''}</span>;
         })}
+      </div>
+    </div>
+  );
+};
+
+// ---- Tarjetas flotantes fuera del teléfono (coordenadas del video 1080×1920) ----
+const ICONS: Record<string, string> = {
+  check: 'M5 12.5 10 17.5 19 7', bolt: 'M13 2 4.5 13.5H11L10 22l8.5-11.5H12z', pin: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 7.2a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2',
+  car: 'M5 16h14M6.5 16v2.2M17.5 16v2.2M4 16l1.6-5.2A2 2 0 0 1 7.5 9.4h9a2 2 0 0 1 1.9 1.4L20 16M7.5 13.2h.01M16.5 13.2h.01', star: 'M12 3.5l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 17l-5.3 2.9 1.2-6L3.4 9.8l6-.7z',
+  phone: 'M8 3h8a1.6 1.6 0 0 1 1.6 1.6v14.8A1.6 1.6 0 0 1 16 21H8a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 8 3zM11 17.5h2', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0',
+};
+const CalloutPill: React.FC<{ c: Callout; tau: number; dur: number; T: number; spr: Spr }> = ({ c, tau, dur, T, spr }) => {
+  const q = spr(c.t0, 13, 0.8);
+  const k = Math.min(clamp(q) * 1.4, 1 - eo(p(tau, (c.t1 ?? dur) - 0.3, c.t1 ?? dur)));
+  if (k <= 0) return null;
+  const ax = c.align === 'right' ? '-100%' : c.align === 'center' ? '-50%' : '0';
+  const fill = c.icon === 'bolt' || c.icon === 'star';
+  return (
+    <div style={{ position: 'absolute', left: c.x, top: c.y + Math.sin(T * 1.3 + c.x) * 6, zIndex: 26, display: 'flex', alignItems: 'center', gap: 20, whiteSpace: 'nowrap',
+      padding: '20px 36px 20px 20px', borderRadius: 999, background: 'rgba(14,18,15,.94)', border: '2px solid rgba(34,197,94,.45)',
+      boxShadow: '0 24px 60px rgba(0,0,0,.55), 0 0 50px rgba(34,197,94,.18)', fontSize: 40, fontWeight: 700, letterSpacing: '-.01em',
+      transform: `translateX(${ax}) translateY(${(1 - q) * 40}px) scale(${0.7 + 0.3 * q})`, transformOrigin: c.align === 'right' ? '100% 50%' : c.align === 'center' ? '50% 50%' : '0 50%', ...vis(k) }}>
+      {c.icon ? <div style={{ width: 66, height: 66, borderRadius: '50%', background: GREEN, display: 'grid', placeItems: 'center', boxShadow: '0 0 0 8px rgba(34,197,94,.18)' }}>
+        <svg viewBox="0 0 24 24" style={{ width: 38, height: 38 }} fill={fill ? '#fff' : 'none'} stroke={fill ? 'none' : '#fff'} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[c.icon]} /></svg>
+      </div> : null}
+      <span>{c.text}</span>
+    </div>
+  );
+};
+
+// ---- Gráfica de batería animada (escena "chart") ----
+const BatteryChart: React.FC<{ c: ChartCfg; tau: number; dur: number; T: number }> = ({ c, tau, dur, T }) => {
+  const L = 130, R = 1000, TOP = 830, BOT = 1370; // área de la gráfica
+  const X = (km: number) => L + (km / c.totalKm) * (R - L);
+  const Y = (pct: number) => BOT - (pct / 100) * (BOT - TOP);
+  const drawAt = c.drawAt ?? 0.9, chargeAt = c.chargeAt ?? 1.4, chargeEnd = c.chargeEnd ?? chargeAt + 0.9, arriveAt = c.arriveAt ?? dur - 1.2;
+  const pts = c.pts;
+  const jump = pts.findIndex((q, i) => i > 0 && q[0] === pts[i - 1][0]); // índice del salto de carga
+  const kmC = pts[jump][0];
+  // Progreso: hasta la estación, carga (vertical), luego el resto
+  let km: number, phase: 'pre' | 'chg' | 'post';
+  if (tau < chargeAt) { km = kmC * eio(p(tau, drawAt, chargeAt)); phase = 'pre'; }
+  else if (tau < chargeEnd) { km = kmC; phase = 'chg'; }
+  else { km = kmC + (c.totalKm - kmC) * eio(p(tau, chargeEnd, arriveAt)); phase = 'post'; }
+  const pre = pts.slice(0, jump), post = pts.slice(jump);
+  const interp = (seg: [number, number][], k: number) => { for (let i = 1; i < seg.length; i++) if (k <= seg[i][0]) { const a = seg[i - 1], b = seg[i]; const f = (k - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * f; } return seg[seg.length - 1][1]; };
+  const chgK = eio(p(tau, chargeAt, chargeEnd));
+  const pct = phase === 'pre' ? interp(pre, km) : phase === 'chg' ? lerp(pre[pre.length - 1][1], post[0][1], chgK) : interp(post, km);
+  const path = (() => {
+    const out: string[] = [];
+    const push = (k: number, v: number) => out.push(`${out.length ? 'L' : 'M'}${X(k).toFixed(1)} ${Y(v).toFixed(1)}`);
+    for (const q of pre) { if (q[0] > km) break; push(q[0], q[1]); }
+    if (phase === 'pre') { push(km, pct); return out.join(' '); }
+    push(kmC, pre[pre.length - 1][1]); push(kmC, pct);
+    if (phase === 'chg') return out.join(' ');
+    for (const q of post) { if (q[0] > km) break; push(q[0], q[1]); }
+    push(km, pct); return out.join(' ');
+  })();
+  const cardK = eo5(p(tau, 0, 0.7)), outK = eo(p(tau, dur - 0.45, dur));
+  const elevK = eo(p(tau, 0.3, 1.3));
+  const el = c.elev || [];
+  const eMin = Math.min(...el), eMax = Math.max(...el);
+  const elevD = el.length ? 'M' + el.map((e, i) => `${X((i / (el.length - 1)) * c.totalKm).toFixed(1)} ${(BOT - ((e - eMin) / (eMax - eMin || 1)) * 330 * elevK - 10).toFixed(1)}`).join(' L') + ` L${R} ${BOT} L${L} ${BOT} Z` : '';
+  const hx = X(km), hy = Y(pct);
+  const pill = (t0: number, x: number, y: number, txt: string, color = GREEN, origin = '50% 100%') => {
+    const q = spring({ frame: (tau - t0) * 60, fps: 60, config: { damping: 13, stiffness: 150 } });
+    if (tau < t0) return null;
+    return <div style={{ position: 'absolute', left: x, top: y, transform: `translate(-50%, -100%) scale(${0.6 + 0.4 * q})`, transformOrigin: origin, whiteSpace: 'nowrap', padding: '18px 32px', borderRadius: 999,
+      background: color, color: color === GREEN ? '#04150a' : '#fff', fontSize: 40, fontWeight: 800, boxShadow: `0 14px 40px rgba(0,0,0,.45), 0 0 40px ${color}55`, zIndex: 3, ...vis(clamp(q * 1.5)) }}>{txt}</div>;
+  };
+  const charging = phase === 'chg';
+  return (
+    <div style={{ position: 'absolute', inset: 0, zIndex: 12, opacity: cardK * (1 - outK), transform: `translateY(${(1 - cardK) * 120 + outK * 60}px) scale(${0.94 + 0.06 * cardK})` }}>
+      <div style={{ position: 'absolute', left: 50, top: 560, width: 980, height: 940, borderRadius: 56, background: 'linear-gradient(160deg, rgba(24,30,26,.96), rgba(10,14,11,.96))',
+        border: '2px solid rgba(255,255,255,.08)', boxShadow: '0 60px 140px rgba(0,0,0,.6), 0 0 120px rgba(34,197,94,.12)' }} />
+      {/* contador grande */}
+      <div style={{ position: 'absolute', left: 110, top: 600, fontSize: 30, fontWeight: 600, color: MUTED, letterSpacing: '.08em' }}>BATERÍA</div>
+      <div style={{ position: 'absolute', left: 104, top: 632, fontSize: 92, fontWeight: 800, letterSpacing: '-.04em', color: charging ? GREEN : '#fff', textShadow: charging ? '0 0 40px rgba(34,197,94,.6)' : 'none' }}>
+        {Math.round(pct)}<span style={{ fontSize: 56 }}>%</span>{charging ? <span style={{ marginLeft: 18, display: 'inline-block', verticalAlign: 'middle', opacity: 0.6 + 0.4 * Math.sin(T * 12) }}><Bolt size={64} fill={GREEN} /></span> : null}</div>
+      <div style={{ position: 'absolute', right: 110, top: 600, fontSize: 30, fontWeight: 600, color: MUTED, letterSpacing: '.08em', textAlign: 'right' }}>RECORRIDO</div>
+      <div style={{ position: 'absolute', right: 104, top: 632, fontSize: 92, fontWeight: 800, letterSpacing: '-.04em', textAlign: 'right' }}>{Math.round(km)}<span style={{ fontSize: 56, color: MUTED }}> km</span></div>
+      <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, width: 1080, height: 1920 }}>
+        <defs>
+          <linearGradient id="bfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgba(34,197,94,.35)" /><stop offset="1" stopColor="rgba(34,197,94,0)" /></linearGradient>
+          <linearGradient id="efill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgba(255,255,255,.13)" /><stop offset="1" stopColor="rgba(255,255,255,.03)" /></linearGradient>
+        </defs>
+        {[0, 50, 100].map((g) => <g key={g}><line x1={L} x2={R} y1={Y(g)} y2={Y(g)} stroke="rgba(255,255,255,.09)" strokeWidth={2} />
+          <text x={L - 20} y={Y(g) + 12} fill="rgba(255,255,255,.45)" fontSize={30} fontWeight={600} textAnchor="end">{g}%</text></g>)}
+        {elevD ? <path d={elevD} fill="url(#efill)" /> : null}
+        {c.reserve ? <g><line x1={L} x2={R} y1={Y(c.reserve)} y2={Y(c.reserve)} stroke="#ef4444" strokeWidth={3} strokeDasharray="12 10" opacity={0.8 * elevK} />
+          <text x={R} y={Y(c.reserve) - 14} fill="#f87171" fontSize={26} fontWeight={600} textAnchor="end" opacity={elevK}>reserva {c.reserve}%</text></g> : null}
+        {[0, Math.round(c.totalKm / 2), c.totalKm].map((k) => <text key={k} x={X(k)} y={BOT + 50} fill="rgba(255,255,255,.45)" fontSize={30} fontWeight={600} textAnchor={k === 0 ? 'start' : k === c.totalKm ? 'end' : 'middle'}>{k} km</text>)}
+        {tau > drawAt ? <path d={path + ` L${hx.toFixed(1)} ${BOT} L${L} ${BOT} Z`} fill="url(#bfill)" /> : null}
+        {tau > drawAt ? <path d={path} fill="none" stroke="rgba(34,197,94,.45)" strokeWidth={22} strokeLinejoin="round" strokeLinecap="round" style={{ filter: 'blur(12px)' }} /> : null}
+        {tau > drawAt ? <path d={path} fill="none" stroke={GREEN} strokeWidth={10} strokeLinejoin="round" strokeLinecap="round" /> : null}
+        {tau > drawAt ? <g><circle cx={hx} cy={hy} r={34 + 10 * Math.sin(T * 6)} fill="rgba(34,197,94,.22)" /><circle cx={hx} cy={hy} r={17} fill="#fff" stroke={GREEN} strokeWidth={7} /></g> : null}
+      </svg>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: 1080, height: 1920 }}>
+        {c.startLabel ? pill(drawAt, X(0) + 90, Y(pts[0][1]) - 30, c.startLabel, '#2a302c', '0 100%') : null}
+        {pill(chargeAt + 0.05, X(kmC) + 210, Y(post[0][1]) - 36, c.chargeLabel || 'Cargas aquí', GREEN, '0 100%')}
+        {pill(arriveAt, X(c.totalKm) - 150, Y(post[post.length - 1][1]) - 50, c.arriveLabel || 'Llegas', GREEN, '100% 100%')}
       </div>
     </div>
   );

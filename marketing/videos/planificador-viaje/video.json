@@ -1,6 +1,6 @@
 {
   "name": "planificador-viaje",
-  "about": "Lanzamiento del Planificador de viaje + Seguir mi viaje (18 dic 2026). Capturas reales en img/ (390x844 a 3x) con las 132 estaciones públicas de la base de producción; viaje real calculado por la app: zona 10 → Quetzaltenango, Hyundai Kona Electric al 45 %, una parada de 20 min (Audi Guatemala, zona 10) y llegada con 17 %. La línea de la ruta en las capturas es una aproximación de la CA-1 (el servicio de rutas no se puede llamar desde el ambiente de captura). Apertura con toma cinematográfica generada (ElevenLabs, Seedance 2.5, sin marcas) y subtítulos palabra por palabra.",
+  "about": "Lanzamiento del Planificador de viaje + Seguir mi viaje (18 dic 2026). Capturas reales en img/ (390x844 a 3x) con las 132 estaciones públicas de la base de producción; viaje real calculado por la app: zona 10 → Quetzaltenango, Hyundai Kona Electric al 45 %, una parada de 20 min (Audi Guatemala, zona 10) y llegada con 17 %. La línea de la ruta en las capturas es una aproximación de la CA-1 (el servicio de rutas no se puede llamar desde el ambiente de captura). Versión 3 (pedido de Rafa): gráfica de batería animada en lugar de la captura, tarjetas flotantes, pantallas que se deslizan y cierre que invita a crear cuenta. Apertura con toma cinematográfica generada (ElevenLabs, Seedance 2.5, sin marcas) y subtítulos palabra por palabra.",
   "css": ".dim{position:absolute;inset:0;width:1170px;height:2532px} .center{display:flex;flex-direction:column;align-items:center;gap:40px} .circ{width:330px;height:330px;border-radius:50%;background:rgba(17,24,20,.92);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(34,197,94,.18)} .circ svg{width:170px;height:170px} .pill{padding:24px 46px;border-radius:999px;background:rgba(17,24,20,.92);color:#fff;font-size:50px;font-weight:600;white-space:nowrap} .pill b{color:#22c55e}",
   "scenes": [
     {
@@ -120,7 +120,18 @@
         }
       ],
       "voice": "voz/v3.mp3",
-      "voiceAt": 0.2
+      "voiceAt": 0.2,
+      "callouts": [
+        {
+          "t0": 2.1,
+          "t1": 3.2,
+          "x": 540,
+          "y": 1330,
+          "align": "center",
+          "icon": "bolt",
+          "text": "Sales con 45%"
+        }
+      ]
     },
     {
       "type": "phone",
@@ -160,7 +171,17 @@
         }
       ],
       "voice": "voz/v4.mp3",
-      "voiceAt": 0.25
+      "voiceAt": 0.25,
+      "callouts": [
+        {
+          "t0": 1.7,
+          "x": 540,
+          "y": 1500,
+          "align": "center",
+          "icon": "check",
+          "text": "Llegas con 17%"
+        }
+      ]
     },
     {
       "type": "phone",
@@ -177,12 +198,42 @@
             540,
             470
           ]
+        },
+        {
+          "t": 0.7,
+          "s": 0.78,
+          "fx": 0.5,
+          "fy": 0.36,
+          "at": [
+            540,
+            1060
+          ]
+        },
+        {
+          "t": 2.6,
+          "s": 0.78,
+          "fx": 0.5,
+          "fy": 0.36,
+          "at": [
+            540,
+            1060
+          ]
+        },
+        {
+          "t": 3.2,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
         }
       ],
       "highlights": [
         {
-          "t0": 0.5,
-          "t1": 3.0,
+          "t0": 0.9,
+          "t1": 2.6,
           "x": 180,
           "y": 720,
           "w": 900,
@@ -203,47 +254,133 @@
         "t0": 3.7
       },
       "voice": "voz/v5.mp3",
-      "voiceAt": 0.2
+      "voiceAt": 0.2,
+      "callouts": [
+        {
+          "t0": 1.3,
+          "t1": 2.7,
+          "x": 540,
+          "y": 1420,
+          "align": "center",
+          "icon": "bolt",
+          "text": "Carga 20 min · hasta 80%"
+        }
+      ]
     },
     {
-      "type": "phone",
-      "dur": 4.1,
-      "shot": "img/grafica.png",
-      "title": "Con subidas\n*y bajadas.*",
-      "cam": [
-        {
-          "t": 0,
-          "s": 0.62,
-          "fx": 0.5,
-          "fy": 0,
-          "at": [
-            540,
-            470
+      "type": "chart",
+      "dur": 6.3,
+      "title": "Tu batería,\n*km por km.*",
+      "chart": {
+        "totalKm": 203,
+        "reserve": 10,
+        "pts": [
+          [
+            0,
+            45
+          ],
+          [
+            2,
+            44
+          ],
+          [
+            2,
+            80
+          ],
+          [
+            25,
+            73
+          ],
+          [
+            50,
+            62
+          ],
+          [
+            75,
+            57
+          ],
+          [
+            100,
+            50
+          ],
+          [
+            125,
+            42
+          ],
+          [
+            150,
+            31
+          ],
+          [
+            165,
+            25
+          ],
+          [
+            180,
+            22
+          ],
+          [
+            203,
+            17
           ]
+        ],
+        "elev": [
+          1500,
+          1495,
+          1490,
+          1560,
+          1640,
+          1720,
+          1900,
+          2080,
+          2050,
+          1950,
+          1800,
+          1780,
+          1790,
+          1840,
+          1860,
+          2130,
+          2200,
+          2250,
+          2290,
+          2330,
+          2380,
+          2460,
+          2500,
+          2550,
+          2520,
+          2470,
+          2750,
+          3000,
+          2780,
+          2510,
+          2400,
+          2350,
+          2340,
+          2335,
+          2330
+        ],
+        "startLabel": "Sales 45%",
+        "chargeLabel": "Carga 20 min",
+        "arriveLabel": "Llegas con 17%",
+        "drawAt": 0.9,
+        "chargeAt": 1.5,
+        "chargeEnd": 2.4,
+        "arriveAt": 4.9
+      },
+      "sfx": [
+        {
+          "t": 1.5,
+          "type": "charge"
         },
         {
-          "t": 0.6,
-          "s": 0.82,
-          "fx": 0.5,
-          "fy": 0.26,
-          "at": [
-            540,
-            1120
-          ]
-        }
-      ],
-      "highlights": [
-        {
-          "t0": 1.0,
-          "x": 48,
-          "y": 415,
-          "w": 1074,
-          "h": 500,
-          "r": 44
+          "t": 4.9,
+          "type": "success"
         }
       ],
       "voice": "voz/v6.mp3",
-      "voiceAt": 0.2
+      "voiceAt": 0.3
     },
     {
       "type": "phone",
@@ -299,57 +436,95 @@
         }
       ],
       "voice": "voz/v7.mp3",
-      "voiceAt": 0.2
+      "voiceAt": 0.2,
+      "callouts": [
+        {
+          "t0": 1.6,
+          "x": 1000,
+          "y": 1130,
+          "align": "right",
+          "icon": "pin",
+          "text": "Faltan 140 km"
+        },
+        {
+          "t0": 3.7,
+          "x": 80,
+          "y": 1300,
+          "icon": "bolt",
+          "text": "Llegas con ≈ 17%"
+        }
+      ]
     },
     {
       "type": "phone",
-      "dur": 6.2,
-      "shot": "img/seguir.png",
-      "title": "Gratis y\n*sin crear cuenta.*",
+      "dur": 6.0,
+      "shot": "img/cuenta.png",
+      "title": "Es gratis.\n*Crea tu cuenta.*",
       "cam": [
         {
           "t": 0,
-          "s": 0.8,
+          "s": 0.5,
           "fx": 0.5,
-          "fy": 0.14,
+          "fy": 0.5,
           "at": [
             540,
-            920
-          ]
-        },
-        {
-          "t": 0.8,
-          "s": 0.62,
-          "fx": 0.5,
-          "fy": 0.3,
-          "at": [
-            540,
-            1180
+            1080
           ]
         }
       ],
-      "overlays": [
+      "highlights": [
         {
-          "t0": 0.2,
-          "anim": "fade",
-          "html": "<div class='dim' style='background:rgba(255,255,255,.7)'></div>"
+          "t0": 1.3,
+          "x": 120,
+          "y": 2215,
+          "w": 930,
+          "h": 125,
+          "r": 62
+        }
+      ],
+      "taps": [
+        {
+          "t": 1.8,
+          "x": 585,
+          "y": 2278
+        }
+      ],
+      "callouts": [
+        {
+          "t0": 2.9,
+          "x": 70,
+          "y": 720,
+          "icon": "car",
+          "text": "Tu auto guardado"
         },
         {
-          "t0": 0.9,
-          "anim": "pop",
-          "sound": "success",
-          "x": 0,
-          "y": 620,
-          "w": 1170,
-          "html": "<div class='center'><div class='circ'><svg viewBox='0 0 24 24' fill='none' stroke='#22c55e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5 10 17.5 19 7'/></svg></div><div class='pill'>Sin costo · sin registro</div></div>"
+          "t0": 3.5,
+          "x": 1010,
+          "y": 930,
+          "align": "right",
+          "icon": "star",
+          "text": "Tus estaciones guardadas"
         },
         {
-          "t0": 3.0,
-          "anim": "pop",
-          "x": 0,
-          "y": 1380,
-          "w": 1170,
-          "html": "<div class='center'><div class='pill'><b>+130</b> estaciones reales</div></div>"
+          "t0": 4.3,
+          "x": 70,
+          "y": 1140,
+          "icon": "phone",
+          "text": "En cualquier teléfono"
+        }
+      ],
+      "sfx": [
+        {
+          "t": 2.9,
+          "type": "pop"
+        },
+        {
+          "t": 3.5,
+          "type": "pop"
+        },
+        {
+          "t": 4.3,
+          "type": "pop"
         }
       ],
       "voice": "voz/v8.mp3",
@@ -359,13 +534,13 @@
       "type": "outro",
       "dur": 7.0,
       "tagline": "Planea tu viaje eléctrico\npor Guatemala.",
-      "cta": "Planea tu próximo viaje.",
+      "cta": "Crea tu cuenta gratis.",
       "url": "www.movilidadelectricagt.com",
       "qrUrl": "https://www.movilidadelectricagt.com",
       "qrLabel": "Escanea y abre la app",
       "voice": "voz/v9.mp3",
       "voiceAt": 0.6,
-      "ctaAt": 4.4,
+      "ctaAt": 1.0,
       "urlAt": 2.2,
       "captions": false
     }

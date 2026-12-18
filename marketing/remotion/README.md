@@ -58,3 +58,9 @@ El MP4 no se sube al repositorio (se le manda a Rafa).
 - **Subtítulos palabra por palabra**, automáticos: si junto a `voz/vN.mp3` existe `voz/vN.words.json` (`[{"w","s","e"}]`, tiempos que ElevenLabs entrega al generar la voz), `render.mjs` los carga y el motor los muestra abajo, con la palabra que suena en verde. Las líneas nunca terminan en "de", "y", "con"… Se apagan por escena con `"captions": false` (el cierre ya muestra la dirección) o en todo el video con `"captions": false` arriba.
 - **Video de fondo (B-roll)** en cualquier escena: `"bg": { "src": "broll/carretera.mp4", "until": 2.5, "dim": 0.12 }` (fuerte hasta `until`, luego queda tenue). Va en `marketing/videos/<video>/broll/`. Se genera con ElevenLabs (Seedance 2.5, 9:16, sin audio) y se escala a 1080×1920 a 60 cps con ffmpeg.
 - **Efectos propios**: cualquier `public/sfx/<nombre>.mp3` se usa con `"sfx": [{ "t": 4.3, "type": "<nombre>" }]` (p. ej. `charge`, sonido de conectar el cargador hecho con ElevenLabs).
+
+## Más movimiento (18 dic 2026, versión 3 del video del planificador)
+
+- **Escena `"type": "chart"`**: gráfica de batería animada (contador de % y km, línea que se dibuja, salto de carga con rayo, reserva, relieve del camino de fondo). Datos en `"chart"`: `totalKm`, `pts` ([km, %]; la carga es un salto en el mismo km), `elev` (alturas a lo largo del camino), `reserve`, etiquetas y tiempos `drawAt`/`chargeAt`/`chargeEnd`/`arriveAt` (ajustarlos a las palabras de la voz).
+- **Tarjetas flotantes** fuera del teléfono: `"callouts": [{ "t0", "t1"?, "x", "y", "align": "left|right|center", "icon": "check|bolt|pin|car|star|phone|user", "text" }]` en coordenadas del video (1080×1920). Sirven para resaltar el dato clave de cada pantalla ("Llegas con 17%").
+- **Cambio de pantalla deslizándose**: entre dos escenas de teléfono la captura nueva entra desde la derecha como en la app (`"swipe": false` en la escena para volver al fundido).
