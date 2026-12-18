@@ -953,6 +953,16 @@ https://claude.ai/artifact/REZxdWv5fN6RZxPpWfkUab
   por IP en memoria; búsquedas en caché 24 h. Rastro en `ops_log`
   (`trip_route`, `trip_places`) **sin coordenadas**, solo distancia o error.
   Privacidad: sección "Servicios de terceros" de `privacidad.html`.
+- **Dirección del servicio**: `api.openrouteservice.org` se apagó en nov 2026;
+  ahora es `api.heigit.org`. El Worker prueba direcciones candidatas
+  (`ORS_ROUTE_URLS` / `ORS_PLACES_URLS`) y anota en `ops_log` cuál respondió
+  (`via`); dejar fija la correcta tras la primera prueba real.
+- **Secreto en Cloudflare (18 dic 2026, lo guardó Rafa)**: `ORS_API_KEY`
+  como **Secret** en el Worker `ev-guatemala-map`, marcado para Production
+  **y Previews**. Las vistas previas por rama leen "Previews Base", no
+  Production: un secreto solo en Production da "no está activado" en la
+  vista previa. Guardarlo como "Variable" (texto) lo deja visible y un
+  `wrangler deploy` lo borra.
 - Sin migración de base de datos.
 
 **Investigación de estaciones faltantes + editar pendientes (16 dic 2026, rama
