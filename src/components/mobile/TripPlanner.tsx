@@ -39,7 +39,12 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
 
   // "Mi ubicación" como origen por defecto.
   const origin: Place | null = from ?? (userLocation ? { name: 'Mi ubicación', ...userLocation } : null);
-  const key = origin && to ? `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}>${to.lat.toFixed(4)},${to.lng.toFixed(4)}` : '';
+  // Con "Mi ubicación" la clave no lleva las coordenadas: el GPS se mueve
+  // unos metros a cada rato (sobre todo con el modo ruta) y eso borraba el
+  // resultado recién calculado. El plan usa el punto guardado al calcular.
+  const key = origin && to ? `${from ? `${from.lat.toFixed(4)},${from.lng.toFixed(4)}` : 'me'}>${to.lat.toFixed(4)},${to.lng.toFixed(4)}` : '';
+  const [calcOrigin, setCalcOrigin] = useState<Place | null>(null);
+  const planOrigin = calcOrigin ?? origin;
 
   function saveBattery(n: number) {
     setBattery(n);
@@ -50,7 +55,7 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
     if (!navigator.geolocation) { setError('Tu navegador no permite usar la ubicación. Busca el punto de partida.'); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setLocating(false); setFrom(null); setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+      (pos) => { setLocating(false); setFrom(null); setRouteFor(''); setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
       () => { setLocating(false); setError('No pudimos obtener tu ubicación. Busca el punto de partida.'); },
       { enableHighAccuracy: true, timeout: 8000 },
     );
@@ -58,10 +63,12 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
 
   async function calculate() {
     if (!origin || !to) return;
+    const o = origin;
     setLoading(true);
     setError(null);
     try {
-      setRoute(await fetchTripRoute(origin, to));
+      setRoute(await fetchTripRoute(o, to));
+      setCalcOrigin(o);
       setRouteFor(key);
     } catch (e) {
       setRoute(null);
@@ -71,7 +78,10 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
     }
   }
 
-  const fresh = route && routeFor === key ? route : null;
+  // Si después de calcular te moviste lejos (más de 3 km), el plan ya no sale
+  // de donde estás: se vuelve a pedir "Planear viaje".
+  const movedFar = !from && !!calcOrigin && !!userLocation && kmBetween(calcOrigin, userLocation) > 3;
+  const fresh = route && routeFor === key && !movedFar ? route : null;
   const directPlan = useMemo<TripPlan | null>(
     () => (fresh ? planTrip(fresh, stations, selectedVehicle, myAdapters, battery) : null),
     [fresh, stations, selectedVehicle, myAdapters, battery],
@@ -82,10 +92,10 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
   const [stopRoutes, setStopRoutes] = useState<Record<string, TripRoute | 'error'>>({});
   const asked = useRef(new Set<string>());
   useEffect(() => {
-    if (!sKey || asked.current.has(sKey) || !origin || !to || !directPlan) return;
+    if (!sKey || asked.current.has(sKey) || !planOrigin || !to || !directPlan) return;
     asked.current.add(sKey);
     const via = directPlan.stops.map((st) => ({ lat: st.candidate.station.lat, lng: st.candidate.station.lng }));
-    fetchTripRoute(origin, to, via)
+    fetchTripRoute(planOrigin, to, via)
       .then((r) => setStopRoutes((prev) => ({ ...prev, [sKey]: r })))
       .catch(() => setStopRoutes((prev) => ({ ...prev, [sKey]: 'error' })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -109,10 +119,10 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
 
   // La ruta y las paradas se dibujan en el mapa mientras haya un plan.
   useEffect(() => {
-    if (!planRoute || !plan || !origin || !to) return;
+    if (!planRoute || !plan || !planOrigin || !to) return;
     setTripView({
       line: planRoute.coords.map(([lat, lng]) => [lat, lng] as [number, number]),
-      from: { lat: origin.lat, lng: origin.lng },
+      from: { lat: planOrigin.lat, lng: planOrigin.lng },
       to: { lat: to.lat, lng: to.lng, name: to.name },
       stops: (plan?.stops ?? []).map((s) => ({ lat: s.candidate.station.lat, lng: s.candidate.station.lng, stationId: s.candidate.station.id })),
     });
@@ -198,9 +208,9 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStar
         {error && <p className="m-trip-error" role="alert">{error}</p>}
 
         {adjusting && <p className="m-note m-trip-hint">Ajustando la ruta para que pase por las estaciones de carga…</p>}
-        {plan && planRoute && to && origin && (
+        {plan && planRoute && to && planOrigin && (
           <TripResult
-            plan={plan} route={planRoute} origin={origin} to={to} nearEnd={nearEnd} onOpenStation={onOpenStation}
+            plan={plan} route={planRoute} origin={planOrigin} to={to} nearEnd={nearEnd} onOpenStation={onOpenStation}
             actions={
               // Justo debajo del resumen, a la vista sin bajar (Rafa veía
               // "Ver ruta en el mapa" escondido; fija abajo tapaba el plan).
@@ -523,4 +533,11 @@ function TripChart({ plan }: { plan: TripPlan }) {
       </div>
     </div>
   );
+}
+
+function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = Math.PI / 180;
+  const x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r);
+  const y = (b.lat - a.lat) * r;
+  return Math.hypot(x, y) * 6371;
 }
