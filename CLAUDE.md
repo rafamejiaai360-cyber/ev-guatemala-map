@@ -967,6 +967,42 @@ https://claude.ai/artifact/REZxdWv5fN6RZxPpWfkUab
   `wrangler deploy` lo borra.
 - Sin migración de base de datos.
 
+**Seguir mi viaje (18 dic 2026, rama `seguir-viaje`, en prueba, pendiente
+de visto bueno de Rafa)**: "nivel 1" que eligió Rafa (sin navegación por
+voz; las vueltas exactas siguen en Waze). En el planificador, barra fija abajo
+con dos botones grandes: **Ver ruta en el mapa** (antes era un enlace pequeño
+arriba, Rafa lo veía escondido) y **Seguir mi viaje** (solo si el plan llega).
+Seguir = guarda `tripFollow {route, plan, to}` en el store y enciende el modo
+ruta (`startTripFollow` en `routeEngine.ts`, dentro del toque por iOS). En vez
+de `RouteModeBar` se ve `TripFollowBar` (`mobile/TripFollow.tsx`): avance en
+km, próxima parada (batería al llegar, hasta cuánto cargar, minutos) o
+destino, km que faltan, "Ir en Waze" a la próxima parada, aviso si estás a
+> 0,5 km de la ruta ("Recalcular ruta" pide una ruta nueva al Worker desde
+donde estás; "Ignorar" lo calla hasta 5 km más), y "Mi batería" para decir el
+% real (recalcula en el teléfono con lo que falta de la ruta, sin gastar
+cupo de openrouteservice). Al pasar una parada pregunta "¿Cargaste en X?".
+Cálculos en `utils/tripFollow.ts` (ubicar en la ruta, batería esperada, ruta
+restante). Mientras sigue, `TripLayer` no aleja el mapa al recalcular. Apagar
+el modo ruta termina el seguimiento. La ubicación no sale del teléfono (salvo
+el punto de partida al pedir "Recalcular ruta", igual que al planear).
+Primera prueba de Rafa: la barra fija abajo tapaba el plan al bajar → los
+dos botones van ahora debajo del resumen (sin flotar). Y "los menús se roban
+el mapa": **pantalla de manejo** (`data-drive` en `.m-shell`, celular con
+modo ruta en la pestaña Mapa): se esconden marca, Mapa/Lista, filtros y barra
+de pestañas; barras del viaje arriba, aviso de estación cercana abajo. **Celular
+acostado** (`max-height: 520px`): marca + Mapa/Lista + contador en una fila,
+pestañas compactas sin texto, sin +/− del mapa, barras en columna izquierda.
+**La ruta pasa por las paradas** (segunda prueba de Rafa: "dice que cargaría
+en Santizo pero la ruta no pasa por ahí, debe ser muy apegado a lo real"): el
+plan se arma sobre la ruta directa (estaciones hasta 8 km fuera de ella); si
+alguna parada queda a > 0,3 km de la línea, se pide una segunda ruta con
+paradas intermedias (`POST /api/trip/route` acepta `via` [[lat,lng]…], máx.
+6) y el plan se recalcula sobre ese camino con las mismas paradas
+(`planTrip(..., fixed: {stopIds})`; `utils/tripRoute.ts`). Si la segunda
+ruta falla, queda la directa. Gasta 2 consultas de openrouteservice por plan
+con paradas (cacheadas por combinación de paradas). Lo mismo al recalcular
+siguiendo el viaje. Sin migración.
+
 **Investigación de estaciones faltantes + editar pendientes (16 dic 2026, rama
 `editar-pendientes`, probado por Rafa en staging y publicado en prod con su
 visto bueno)**: Claude investiga estaciones de la comparativa de PlugShare

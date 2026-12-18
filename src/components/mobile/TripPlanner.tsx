@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../../store/useStore';
 import type { ChargerStation } from '../../types';
 import { formatDuration, planTrip, stationsNear, type TripPlan, type TripRoute } from '../../utils/tripPlanner';
+import { fetchTripRoute, needsStopRoute, planOnStopRoute, stopKey } from '../../utils/tripRoute';
 import { Icon, connectorName, formatKw, stationType, TYPE_COLOR, TYPE_LABEL } from './shared';
 
 // Planificador de viaje (dic 2026). Maqueta aprobada por Rafa:
@@ -20,10 +21,11 @@ function loadBattery() {
 const waze = (lat: number, lng: number) => `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
 const pctLabel = (n: number) => `${Math.max(0, Math.round(n))}%`;
 
-export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
+export default function TripPlanner({ onBack, onOpenStation, onShowRoute, onStartFollow }: {
   onBack: () => void;
   onOpenStation: (id: string) => void;
   onShowRoute: () => void;
+  onStartFollow: (route: TripRoute, plan: TripPlan, to: { lat: number; lng: number; name: string }) => void;
 }) {
   const { stations, selectedVehicle, myAdapters, userLocation, setUserLocation, setSheetRequest, setTripView } = useStore();
   const [from, setFrom] = useState<Place | null>(null);
@@ -59,14 +61,7 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/trip/route', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: [origin.lat, origin.lng], to: [to.lat, to.lng] }),
-      });
-      const data = await res.json().catch(() => ({})) as Partial<TripRoute> & { error?: string };
-      if (!res.ok || !data.coords) throw new Error(data.error || 'No se pudo calcular la ruta.');
-      setRoute(data as TripRoute);
+      setRoute(await fetchTripRoute(origin, to));
       setRouteFor(key);
     } catch (e) {
       setRoute(null);
@@ -77,10 +72,36 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
   }
 
   const fresh = route && routeFor === key ? route : null;
-  const plan = useMemo<TripPlan | null>(
+  const directPlan = useMemo<TripPlan | null>(
     () => (fresh ? planTrip(fresh, stations, selectedVehicle, myAdapters, battery) : null),
     [fresh, stations, selectedVehicle, myAdapters, battery],
   );
+  // Si las paradas quedan fuera de la línea, se pide la ruta que pasa por
+  // ellas (una vez por combinación de paradas) y el plan se recalcula ahí.
+  const sKey = fresh && needsStopRoute(directPlan) ? `${key}#${stopKey(directPlan)}` : '';
+  const [stopRoutes, setStopRoutes] = useState<Record<string, TripRoute | 'error'>>({});
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!sKey || asked.current.has(sKey) || !origin || !to || !directPlan) return;
+    asked.current.add(sKey);
+    const via = directPlan.stops.map((st) => ({ lat: st.candidate.station.lat, lng: st.candidate.station.lng }));
+    fetchTripRoute(origin, to, via)
+      .then((r) => setStopRoutes((prev) => ({ ...prev, [sKey]: r })))
+      .catch(() => setStopRoutes((prev) => ({ ...prev, [sKey]: 'error' })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sKey]);
+  const stopRoute = sKey ? stopRoutes[sKey] : undefined;
+  const adjusting = !!sKey && stopRoute === undefined;
+  const shown = useMemo(() => {
+    if (!fresh || !directPlan) return null;
+    if (stopRoute && stopRoute !== 'error') {
+      const p = planOnStopRoute(stopRoute, directPlan, stations, selectedVehicle, myAdapters, battery);
+      if (p) return { route: stopRoute, plan: p };
+    }
+    return { route: fresh, plan: directPlan };
+  }, [fresh, directPlan, stopRoute, stations, selectedVehicle, myAdapters, battery]);
+  const plan = adjusting ? null : shown?.plan ?? null;
+  const planRoute = shown?.route ?? null;
   const nearEnd = useMemo(
     () => (to && fresh ? stationsNear(to.lat, to.lng, stations, selectedVehicle, myAdapters) : []),
     [to, fresh, stations, selectedVehicle, myAdapters],
@@ -88,15 +109,15 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
 
   // La ruta y las paradas se dibujan en el mapa mientras haya un plan.
   useEffect(() => {
-    if (!fresh || !origin || !to) return;
+    if (!planRoute || !plan || !origin || !to) return;
     setTripView({
-      line: fresh.coords.map(([lat, lng]) => [lat, lng] as [number, number]),
+      line: planRoute.coords.map(([lat, lng]) => [lat, lng] as [number, number]),
       from: { lat: origin.lat, lng: origin.lng },
       to: { lat: to.lat, lng: to.lng, name: to.name },
       stops: (plan?.stops ?? []).map((s) => ({ lat: s.candidate.station.lat, lng: s.candidate.station.lng, stationId: s.candidate.station.id })),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fresh, plan]);
+  }, [planRoute, plan]);
 
   const noCar = !selectedVehicle || !(selectedVehicle.range_km > 0);
 
@@ -105,7 +126,6 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
       <div className="m-trip-head">
         <div className="m-dbar">
           <button type="button" className="m-back" onClick={onBack}>{Icon.chevL}Mapa</button>
-          {plan && <button type="button" className="m-linkbtn" onClick={onShowRoute}>Ver ruta en el mapa</button>}
         </div>
         <h2>Planificar viaje</h2>
         <p className="m-sub">Te decimos si llegas, dónde cargar y cuánto tiempo. Para manejar, usa Waze en cada tramo.</p>
@@ -177,8 +197,27 @@ export default function TripPlanner({ onBack, onOpenStation, onShowRoute }: {
         {noCar && <p className="m-note m-trip-hint">Elige tu auto para planear el viaje.</p>}
         {error && <p className="m-trip-error" role="alert">{error}</p>}
 
-        {plan && fresh && to && origin && (
-          <TripResult plan={plan} route={fresh} origin={origin} to={to} nearEnd={nearEnd} onOpenStation={onOpenStation} />
+        {adjusting && <p className="m-note m-trip-hint">Ajustando la ruta para que pase por las estaciones de carga…</p>}
+        {plan && planRoute && to && origin && (
+          <TripResult
+            plan={plan} route={planRoute} origin={origin} to={to} nearEnd={nearEnd} onOpenStation={onOpenStation}
+            actions={
+              // Justo debajo del resumen, a la vista sin bajar (Rafa veía
+              // "Ver ruta en el mapa" escondido; fija abajo tapaba el plan).
+              <div className="m-trip-actions">
+                <button type="button" className="m-trip-map" onClick={onShowRoute}>{Icon.map}Ver ruta en el mapa</button>
+                {(plan.kind === 'direct' || plan.kind === 'stops') && (
+                  <button
+                    type="button"
+                    className="m-trip-follow"
+                    onClick={() => onStartFollow(planRoute, plan, { lat: to.lat, lng: to.lng, name: to.name })}
+                  >
+                    {Icon.nav}Seguir mi viaje
+                  </button>
+                )}
+              </div>
+            }
+          />
         )}
       </div>
     </div>
@@ -291,7 +330,8 @@ function PlaceField({ id, dot, placeholder, value, onChange, stations, extra }: 
 }
 
 // ---------- Resultado ----------
-function TripResult({ plan, route, origin, to, nearEnd, onOpenStation }: {
+function TripResult({ plan, route, origin, to, nearEnd, onOpenStation, actions }: {
+  actions: ReactNode;
   plan: TripPlan;
   route: TripRoute;
   origin: Place;
@@ -331,6 +371,7 @@ function TripResult({ plan, route, origin, to, nearEnd, onOpenStation }: {
           <div><b>{pctLabel(plan.arrivePct)}</b><small>al llegar</small></div>
         </div>
       )}
+      {actions}
 
       {ok && (
         <>

@@ -2203,7 +2203,7 @@ function inGuatemalaArea(lat: number, lng: number): boolean {
 async function handleTripRoute(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (!env.ORS_API_KEY) return json({ error: 'El planificador aún no está activado.', code: 'no_key' }, 503);
   if (tripRateLimited(request)) return apiError('Demasiadas rutas seguidas. Intenta de nuevo en un rato.', 429);
-  let body: { from?: unknown; to?: unknown };
+  let body: { from?: unknown; to?: unknown; via?: unknown };
   try { body = await request.json(); } catch { return apiError('Datos inválidos'); }
   const pt = (v: unknown) => {
     if (!Array.isArray(v) || v.length !== 2) return null;
@@ -2213,6 +2213,12 @@ async function handleTripRoute(request: Request, env: Env, ctx: ExecutionContext
   const from = pt(body.from);
   const to = pt(body.to);
   if (!from || !to) return apiError('Origen o destino fuera de Guatemala.');
+  // Paradas de carga intermedias (máx. 6): la ruta pasa por cada estación.
+  const viaRaw = Array.isArray(body.via) ? body.via : [];
+  if (viaRaw.length > 6) return apiError('Demasiadas paradas.');
+  const stopPts = viaRaw.map(pt);
+  if (stopPts.some((v) => !v)) return apiError('Parada fuera de Guatemala.');
+  const points = [from, ...(stopPts as number[][]), to];
 
   const log = (ok: boolean, detail: unknown) => { if (env.DB) ctx.waitUntil(logOp(env.DB, 'trip_route', ok, detail)); };
   const controller = new AbortController();
@@ -2222,11 +2228,11 @@ async function handleTripRoute(request: Request, env: Env, ctx: ExecutionContext
       method: 'POST',
       headers: { Authorization: env.ORS_API_KEY, 'Content-Type': 'application/json', Accept: 'application/geo+json, application/json' },
       body: JSON.stringify({
-        coordinates: [[from[1], from[0]], [to[1], to[0]]],
+        coordinates: points.map((p) => [p[1], p[0]]),
         elevation: true,
         instructions: false,
         // Busca la calle más cercana hasta 2 km (casas o fincas lejos de la vía).
-        radiuses: [2000, 2000],
+        radiuses: points.map(() => 2000),
       }),
       signal: controller.signal,
     });
@@ -2257,7 +2263,7 @@ async function handleTripRoute(request: Request, env: Env, ctx: ExecutionContext
     }
     const distanceKm = Math.round(((f?.properties?.summary?.distance ?? 0) / 1000) * 10) / 10;
     const durationMin = Math.round((f?.properties?.summary?.duration ?? 0) / 60);
-    log(true, { km: distanceKm, via, tried });
+    log(true, { km: distanceKm, stops: points.length - 2, via, tried });
     return json({ distanceKm, durationMin, coords });
   } catch (e) {
     log(false, { error: (e as Error).name === 'AbortError' ? 'timeout' : String(e).slice(0, 120) });

@@ -741,3 +741,108 @@ html[data-theme="dark"] .m-trip-waze, html[data-theme="dark"] .m-tripbar-open { 
 html[data-theme="dark"] .m-trip-verdict.no, html[data-theme="dark"] .m-trip-near em.no, html[data-theme="dark"] .m-trip-error { background: rgba(255, 69, 58, .14); }
 html[data-theme="dark"] .ev-trip-pt.to { background: #f2f2f7; border-color: #1c1c1e; }
 html[data-theme="dark"] .ev-trip-pt.from, html[data-theme="dark"] .ev-trip-pt.stop { border-color: #1c1c1e; }
+
+/* ---------- Planificador: acciones bajo el resumen ---------- */
+.m-trip-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.m-trip-actions button { min-width: 150px; }
+.m-trip-actions button { flex: 1; height: 48px; border: 0; border-radius: 24px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
+.m-trip-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.m-trip-map { background: #dbeafe; color: #1d4ed8 !important; }
+.m-trip-follow { background: var(--green); color: #fff !important; box-shadow: 0 10px 20px -10px rgba(22, 163, 74, .8); }
+.m-trip-follow svg { fill: currentColor; stroke: none; }
+html[data-theme="dark"] .m-trip-map { background: #1e3a8a; color: #dbeafe !important; }
+
+/* ---------- Seguir mi viaje ---------- */
+.m-follow { position: absolute; top: calc(var(--top) + 130px); left: 10px; right: 64px; z-index: 22; border-radius: 18px; box-shadow: var(--float-sh); padding: 9px 10px 10px 12px; display: flex; flex-direction: column; gap: 8px; animation: m-fade-up .35s var(--ease); }
+.m-follow-top { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.m-follow-top b { font-weight: 650; }
+.m-follow-top small { color: var(--ink2); font-size: 11.5px; }
+.m-follow-end { margin-left: auto; border: 0; background: transparent; color: var(--danger); font-size: 12px; font-weight: 600; cursor: pointer; padding: 3px 2px; }
+.m-follow-prog { height: 4px; border-radius: 2px; background: var(--ghost); overflow: hidden; }
+.m-follow-prog i { display: block; height: 100%; background: var(--blue); border-radius: 2px; transition: width .6s var(--ease); }
+.m-follow-main { display: flex; align-items: center; gap: 10px; }
+.m-follow-ic { width: 34px; height: 34px; border-radius: 12px; flex: none; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
+.m-follow-ic.stop { background: var(--green); }
+.m-follow-ic.dest { background: var(--blue); }
+.m-follow-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.m-follow-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; border: 0; background: transparent; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+div.m-follow-txt { cursor: default; }
+.m-follow-txt small { font-size: 11px; color: var(--ink2); }
+.m-follow-txt b { font-size: 14.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-follow-txt span { font-size: 12px; color: var(--ink2); line-height: 1.3; }
+.m-follow-km { flex: none; text-align: right; line-height: 1; }
+.m-follow-km b { display: block; font-size: 22px; font-weight: 750; letter-spacing: -.02em; }
+.m-follow-km small { font-size: 11px; color: var(--ink2); }
+.m-follow-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 9px; border-radius: 12px; background: #fef3c7; color: #78350f; font-size: 12.5px; }
+.m-follow-alert.info { background: #dbeafe; color: #1e3a8a; }
+.m-follow-alert span { flex-basis: 100%; line-height: 1.3; }
+.m-follow-alert button, .m-follow-batt button { border: 0; border-radius: 12px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: rgba(255, 255, 255, .7); color: inherit; }
+.m-follow-alert button.pri, .m-follow-batt button.pri { background: var(--ink); color: var(--on-ink) !important; }
+.m-follow-alert button:disabled { opacity: .6; }
+.m-follow-batt { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 0; }
+.m-follow-batt label { display: flex; justify-content: space-between; font-size: 13px; }
+.m-follow-batt label b { font-size: 16px; }
+.m-follow-batt input[type="range"] { width: 100%; accent-color: var(--green); }
+.m-follow-batt .row { display: flex; gap: 8px; justify-content: flex-end; }
+.m-follow-batt .row button:not(.pri) { background: var(--ghost); }
+.m-follow-err { margin: 0; font-size: 12px; color: var(--danger); }
+.m-follow-act { display: flex; gap: 6px; }
+.m-follow-act a, .m-follow-act button { flex: 1; height: 34px; border: 0; border-radius: 17px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--ghost); color: inherit; text-decoration: none; }
+.m-follow-act a.waze { background: #33ccff; color: #05263a !important; }
+.m-follow-act svg { width: 13px; height: 13px; fill: currentColor; }
+@media (min-width: 1024px) {
+  .m-follow { top: calc(var(--head) + 14px); left: calc(var(--side) + 14px); right: auto; width: 400px; transition: left .35s var(--ease); }
+}
+html[data-theme="dark"] .m-follow-alert { background: #3f2d0a; color: #fde68a; }
+html[data-theme="dark"] .m-follow-alert.info { background: #172554; color: #bfdbfe; }
+html[data-theme="dark"] .m-follow-alert button, html[data-theme="dark"] .m-follow-batt .row button:not(.pri) { background: rgba(255, 255, 255, .12); }
+html[data-theme="dark"] .m-follow-alert button.pri, html[data-theme="dark"] .m-follow-batt button.pri { background: #48484a; color: #fff !important; }
+
+/* ---------- Pantalla de manejo (modo ruta en celular, dic 2026) ----------
+   Rafa: "los menús se roban mucho espacio del mapa", sobre todo acostado.
+   Con el modo ruta encendido se esconden la barra de marca, Mapa/Lista, los
+   filtros rápidos y la barra de pestañas; las barras del viaje suben arriba
+   y el aviso de estación cercana baja. Se sale con "Apagar" / "Terminar". */
+.m-shell[data-drive] .m-topbar, .m-shell[data-drive] .m-mode, .m-shell[data-drive] .m-chips,
+.m-shell[data-drive] .m-topfade, .m-shell[data-drive] .m-tabbar { display: none; }
+.m-shell[data-drive] { --tabbar-bottom: calc(-64px + var(--safe-bottom)); }
+.m-shell[data-drive] .m-route, .m-shell[data-drive] .m-follow, .m-shell[data-drive] .m-tripbar { top: calc(var(--top) + 4px); }
+.m-shell[data-drive] .m-route ~ .m-tripbar { top: calc(var(--top) + 54px); }
+.m-shell[data-drive] .m-tools { top: calc(var(--top) + 4px); }
+.m-shell[data-drive] .m-route-alert { top: auto; bottom: calc(var(--safe-bottom) + 12px); }
+.m-shell[data-drive] .m-peek { bottom: calc(var(--safe-bottom) + 12px); }
+.m-shell[data-drive] .ev-map-mobile .leaflet-bottom.leaflet-right { bottom: var(--safe-bottom); }
+
+/* ---------- Celular acostado (horizontal) ---------- */
+@media (max-height: 520px) and (max-width: 1023px) {
+  .m-shell { --sl: max(10px, env(safe-area-inset-left)); --sr: max(10px, env(safe-area-inset-right)); --tabbar-bottom: calc(6px + var(--safe-bottom)); }
+  /* Marca, Mapa/Lista y contador en una sola fila; filtros debajo, a la izquierda. */
+  .m-topbar { left: var(--sl); right: calc(var(--sr) + 56px); }
+  .m-mode { top: var(--top); left: 50%; right: auto; width: 220px; transform: translateX(-50%); }
+  .m-chips { top: calc(var(--top) + 42px); left: var(--sl); right: auto; max-width: 60vw; padding-left: 0; }
+  .m-chips > :first-child { margin-left: 0; }
+  .m-topfade { height: calc(var(--top) + 80px); }
+  .m-list { padding-top: calc(var(--top) + 82px); padding-bottom: calc(var(--tabbar-bottom) + 64px); }
+  /* Barra de pestañas compacta, centrada y sin textos. */
+  .m-tabbar { left: 50%; right: auto; width: 360px; transform: translateX(-50%); height: 48px; border-radius: 22px; grid-template-columns: 1fr 1fr 64px 1fr 1fr; }
+  .m-tab { font-size: 0 !important; gap: 0; }
+  .m-fabwrap { padding-bottom: 0; }
+  .m-fabwrap span { display: none; }
+  .m-fab { top: -10px; width: 46px; height: 46px; }
+  /* Controles del mapa a la derecha, desde arriba; sin +/− (se usa con dos dedos). */
+  .m-tools { top: var(--top); right: var(--sr); gap: 6px; }
+  .m-tools > .m-tgroup:first-child { display: none; }
+  .ev-map-mobile .leaflet-bottom.leaflet-right { bottom: 0; }
+  /* Barras flotantes en una columna angosta a la izquierda; el mapa queda libre. */
+  .m-route, .m-tripbar, .m-follow { left: var(--sl); right: auto; width: min(380px, 48vw); top: calc(var(--top) + 82px); }
+  .m-route ~ .m-tripbar { top: calc(var(--top) + 132px); }
+  .m-route-alert { top: auto; bottom: calc(var(--tabbar-bottom) + 58px); left: auto; right: calc(var(--sr) + 52px); width: min(380px, 46vw); }
+  .m-peek { left: var(--sl); right: auto; width: min(400px, 50vw); bottom: calc(var(--tabbar-bottom) + 58px); }
+  .m-follow { max-height: calc(100% - var(--top) - 16px); overflow-y: auto; }
+  .m-shell[data-drive] .m-route, .m-shell[data-drive] .m-follow, .m-shell[data-drive] .m-tripbar { top: var(--top); }
+  .m-shell[data-drive] .m-route ~ .m-tripbar { top: calc(var(--top) + 50px); }
+  .m-shell[data-drive] .m-route-alert { bottom: calc(var(--safe-bottom) + 8px); }
+  .m-shell[data-drive] .m-peek { bottom: calc(var(--safe-bottom) + 8px); }
+  /* Ficha, planificador y pantallas: ancho cómodo de lectura, sin estirarse. */
+  .m-detail, .m-screen { padding-left: var(--sl); padding-right: var(--sr); padding-bottom: calc(var(--tabbar-bottom) + 64px); }
+}

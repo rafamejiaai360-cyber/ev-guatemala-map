@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../store/useStore';
 import type { ChargerStation } from '../../types';
 import { distanceKm } from './shared';
-import { pushGpsHeading } from './heading';
+import { pushGpsHeading, requestCompass } from './heading';
+import type { TripPlan, TripRoute } from '../../utils/tripPlanner';
 
 // Modo ruta (oct 2026). El usuario lo enciende con el botón del mapa: la app
 // sigue su ubicación en vivo (watchPosition) y, al pasar a menos de la
@@ -117,3 +118,14 @@ export function useRouteMode(): [RouteAlert | null, () => void] {
   return [alert, () => setAlert(null)];
 }
 
+
+/** Empieza a seguir el viaje. Debe llamarse dentro de un toque (iOS solo
+ *  deja sonar avisos y leer la brújula tras un gesto del usuario). */
+export function startTripFollow(route: TripRoute, plan: TripPlan, to: { lat: number; lng: number; name: string }) {
+  primeRouteSound();
+  requestCompass();
+  const st = useStore.getState();
+  st.setTripFollow({ route, plan, to });
+  if (!st.routeMode) st.setRouteMode(true);
+  st.setRouteFollow(true);
+}

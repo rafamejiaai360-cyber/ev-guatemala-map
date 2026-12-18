@@ -7,6 +7,7 @@ import { getAllRatings } from '../utils/reviewsApi';
 import { vehicles as baseVehicles } from '../data/vehicles';
 import type { IdentityStatus } from '../utils/identityApi';
 import { chargeVia } from '../utils/compat';
+import type { TripPlan, TripRoute } from '../utils/tripPlanner';
 
 // Cuenta con sesión. identityStatus: verificación de identidad (DPI + placa),
 // requisito para pedir un cargador en casa (oct 2026).
@@ -154,6 +155,16 @@ export interface TripView {
   seq: number;
 }
 
+/** "Seguir mi viaje": ruta y plan vigentes mientras el usuario maneja. Si
+ *  actualiza su batería o recalcula, se reemplaza por lo que falta del camino. */
+export interface TripFollow {
+  route: TripRoute;
+  plan: TripPlan;
+  to: { lat: number; lng: number; name: string };
+  /** Cambia en cada reemplazo (para reiniciar avisos de la barra). */
+  seq: number;
+}
+
 interface AppState {
   // Stations
   stations: ChargerStation[];
@@ -207,6 +218,8 @@ interface AppState {
   /** Pide a MobileShell abrir el planificador (botón del mapa). */
   tripOpenSeq: number;
   openTripPlanner: () => void;
+  tripFollow: TripFollow | null;
+  setTripFollow: (f: Omit<TripFollow, 'seq'> | null) => void;
 
   // User geolocation
   userLocation: { lat: number; lng: number } | null;
@@ -510,11 +523,14 @@ export const useStore = create<AppState>((set, get) => ({
   setTripView: (view) => set({ tripView: view ? { ...view, seq: (get().tripView?.seq ?? 0) + 1 } : null }),
   tripOpenSeq: 0,
   openTripPlanner: () => set({ tripOpenSeq: get().tripOpenSeq + 1 }),
+  tripFollow: null,
+  setTripFollow: (f) => set({ tripFollow: f ? { ...f, seq: (get().tripFollow?.seq ?? 0) + 1 } : null }),
 
   userLocation: null,
   setUserLocation: (loc) => set({ userLocation: loc }),
   routeMode: false,
-  setRouteMode: (on) => set({ routeMode: on, routeFollow: true }),
+  // Apagar el modo ruta también termina "Seguir mi viaje" (necesita la ubicación en vivo).
+  setRouteMode: (on) => set({ routeMode: on, routeFollow: true, ...(on ? {} : { tripFollow: null }) }),
   routeFollow: true,
   setRouteFollow: (on) => set({ routeFollow: on }),
   userHeading: null,

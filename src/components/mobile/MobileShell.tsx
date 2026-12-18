@@ -8,7 +8,8 @@ import TripPlanner from './TripPlanner';
 import StationScreen from './StationScreen';
 import StationCard from './StationCard';
 import { RouteAlertCard, RouteModeBar } from './RouteMode';
-import { useRouteMode } from './routeEngine';
+import { startTripFollow, useRouteMode } from './routeEngine';
+import { TripFollowBar } from './TripFollow';
 import { CommunityPromo, CommunitySheetContent, HostPromo, HostSheetContent, JoinSheetContent } from './Growth';
 import { countAppOpen, markCommunityOffered, shouldOfferCommunity, type CommunitySource } from '../../config/community';
 import IdentityVerifyModal from '../IdentityVerifyModal';
@@ -101,6 +102,8 @@ export default function MobileShell() {
   const [tripOpen, setTripOpen] = useState(false);
   const [tripMounted, setTripMounted] = useState(false);
   const tripView = useStore((s) => s.tripView);
+  const tripFollow = useStore((s) => s.tripFollow);
+  const routeMode = useStore((s) => s.routeMode);
   // El botón del mapa pide abrirlo (openTripPlanner sube tripOpenSeq).
   useEffect(() => useStore.subscribe((st, prev) => {
     if (st.tripOpenSeq === prev.tripOpenSeq) return;
@@ -279,7 +282,13 @@ export default function MobileShell() {
   }, [filteredStations, query, userLocation]);
 
   return (
-    <div className="m-shell" data-mode={mode} data-side={sideFolded ? 'hidden' : 'shown'}>
+    <div
+      className="m-shell"
+      data-mode={mode}
+      data-side={sideFolded ? 'hidden' : 'shown'}
+      // Pantalla de manejo: modo ruta en el mapa del celular (ver mobile.css).
+      data-drive={routeMode && !isWide && tab === 'map' && mode === 'map' ? '' : undefined}
+    >
       {/* Aviso del modo ruta: "Ver" vuelve al mapa con la estación marcada */}
       <RouteAlertCard
         alert={routeAlert}
@@ -342,8 +351,10 @@ export default function MobileShell() {
           station={mode === 'map' ? peekStation : null}
           onOpen={openDetail}
         />
-        <RouteModeBar />
-        {tripView && !tripOpen && (
+        {tripFollow ? (
+          <TripFollowBar onOpenPlan={() => setTripOpen(true)} onOpenStation={(id) => openDetail(id)} />
+        ) : <RouteModeBar />}
+        {tripView && !tripOpen && !tripFollow && (
           <div className="m-tripbar m-glass" role="status">
             <span className="m-tripbar-ic">{Icon.nav}</span>
             <span className="m-tripbar-txt"><small>Viaje planeado</small><b>{tripView.to.name}</b></span>
@@ -469,7 +480,13 @@ export default function MobileShell() {
             onShowRoute={() => {
               if (!isWide) { setTripOpen(false); setSelectedStationId(null); }
               const t = useStore.getState().tripView;
+              if (useStore.getState().tripFollow) useStore.getState().setRouteFollow(false);
               if (t) useStore.getState().setTripView({ line: t.line, from: t.from, to: t.to, stops: t.stops });
+            }}
+            onStartFollow={(route, plan, to) => {
+              startTripFollow(route, plan, to);
+              setTripOpen(false);
+              setSelectedStationId(null);
             }}
           />
         )}
