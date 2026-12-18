@@ -71,6 +71,41 @@ motor, no solo en un video.
    alrededor de cada cambio de escena) en busca de parpadeos, bloques grises,
    saltos del brillo de fondo y textos cortados.
 
+## Mejoras del motor (18 dic 2026)
+
+- Gancho `"trip"` (ruta + parada de carga + batería que sube y baja) para
+  videos de viajes; `"sfx"` por escena; `"qrLabel"` en el cierre. Detalle en
+  `marketing/remotion/README.md`.
+- Para que las capturas muestren datos reales, servir `/api/stations` con
+  las estaciones públicas de D1 (consulta MCP) en vez de la semilla.
+
+## Versión 4 (18 dic 2026)
+
+- **Subtítulos**: guardar los tiempos por palabra que devuelve ElevenLabs en
+  `voz/vN.words.json`; el motor los muestra solo. `"captions": false` en el
+  cierre.
+- **Apertura con toma real** (`"bg"` en la escena hook): un clip de 5 s con
+  `creative_generate_video` (bytedance-seedance-v2.5, 9:16, 720p,
+  generate_audio false, prompt con "no logos, no text, no people"). Revisar
+  el clip (hoja de cuadros) antes de usarlo. Pedir permiso a Rafa antes de
+  generar más de uno: cada clip gasta ≈ 11 % de los créditos del mes.
+- **Efectos propios** con `eleven_text_to_sound_v3` → `public/sfx/<nombre>.mp3`
+  (normalizar con `loudnorm=I=-18:TP=-2`).
+- Revisar siempre saldo con `account_get_usage` y costo con `estimate_only`.
+
+## Movimiento (18 dic 2026, Rafa: "un poco más dinámico y animado")
+
+- Cada pantalla lleva su **tarjeta flotante** (`callouts`) con el dato clave,
+  y al menos un acercamiento de cámara (punch-in) en las escenas largas.
+- Las capturas cambian **deslizándose** (por defecto en el motor).
+- Si una captura es difícil de leer (gráficas, tablas), mejor **recrearla
+  como animación propia** (escena `chart`) con los mismos datos reales.
+- Lo que dice la voz tiene que coincidir con lo que se ve en ese momento
+  (Rafa notó que "subidas y bajadas" no se veía en la gráfica): ordenar la
+  frase en el mismo orden que la animación.
+- Cerrar invitando a **crear cuenta gratis** (beneficio real: el auto y las
+  estaciones guardadas viajan con la cuenta).
+
 ## Lecciones aprendidas (no repetir)
 
 - **No usar perspectiva 3D** en el teléfono: deja bloques grises en

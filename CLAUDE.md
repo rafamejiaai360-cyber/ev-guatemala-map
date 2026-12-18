@@ -1003,6 +1003,37 @@ ruta falla, queda la directa. Gasta 2 consultas de openrouteservice por plan
 con paradas (cacheadas por combinación de paradas). Lo mismo al recalcular
 siguiendo el viaje. Sin migración.
 
+**Planificador en beta + Opinar + viaje en curso (18 dic 2026, rama
+`video-planificador`, PR #55, publicado en prod el 18 dic 2026 a pedido de
+Rafa)**:
+- Insignia **Beta** (`BetaBadge` en `mobile/TripFeedback.tsx`) en el
+  planificador y enlace "Opinar": formulario (Funcionó bien / Error / Idea,
+  texto máx. 1000, contacto opcional sin cuenta) → `POST /api/trip/feedback`
+  (`handleTripFeedback`, máx. 6/hora por IP en memoria) → `notifyAdmin` a
+  Telegram con el contexto del viaje (destino, km, paradas, auto, batería,
+  pantalla) **nunca la ubicación ni el punto de salida**. `ops_log`
+  op=`trip_feedback` solo con `{kind}`. Staging/vistas previas sin Telegram:
+  comprobar en prod con `SELECT * FROM ops_log WHERE op IN
+  ('trip_feedback','notify_telegram') ORDER BY id DESC LIMIT 5`.
+- **Corregido**: el resultado del plan se escondía solo porque la clave del
+  cálculo incluía las coordenadas GPS exactas ("Mi ubicación" cambia cada
+  pocos metros). Ahora la clave usa `'me'` y el origen se congela al calcular
+  (`calcOrigin`); pide recalcular solo si te mueves > 3 km.
+- **"Ver plan" siguiendo el viaje** abre "Tu viaje en curso"
+  (`FollowOverview` en TripPlanner): avance, batería estimada, % al llegar,
+  próxima parada, plan completo y "Planear otro viaje".
+- **Gráfica de batería** `mobile/BatteryChart.tsx` (SVG propio, sin
+  librería): línea de batería con saltos de carga, paradas, "Tú ≈ X%",
+  reserva, altura; etiquetas sin encimarse (`placePills`). Va en el plan y en
+  "Mi batería" (compacta, con línea azul punteada según el % real y texto
+  "Esperábamos ≈ X% aquí… llegarías con ≈ Y%").
+- **Pantalla de manejo**: la barra de pestañas ya no se esconde; queda
+  compacta y centrada (sin textos). El aviso de estación cercana no se
+  muestra con el planificador abierto.
+- Video de lanzamiento v3 en `marketing/videos/planificador-viaje/`
+  (escena `chart`, `callouts`, transición `swipe` agregadas al motor
+  Remotion). Sin migración.
+
 **Investigación de estaciones faltantes + editar pendientes (16 dic 2026, rama
 `editar-pendientes`, probado por Rafa en staging y publicado en prod con su
 visto bueno)**: Claude investiga estaciones de la comparativa de PlugShare

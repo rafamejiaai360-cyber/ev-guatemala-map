@@ -123,7 +123,7 @@ function StationTooltipContent({ station }: { station: ChargerStation }) {
               fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: 500,
               ...(CONNECTOR_LEVEL_STYLE[c.level] ?? CONNECTOR_LEVEL_STYLE.L2),
             }}>
-              {c.type} {c.power_kw} kW
+              {c.type}{c.power_kw > 0 ? ` ${c.power_kw} kW` : ''}
             </span>
           ))}
         </div>
