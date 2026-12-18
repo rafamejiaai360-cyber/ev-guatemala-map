@@ -12,6 +12,9 @@ export interface Env {
   ADMIN_EMAIL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
+  /** Llave de openrouteservice (planificador de viaje). Sin ella, el
+   *  planificador responde "aún no está activado". */
+  ORS_API_KEY?: string;
 }
 
 const NOTION_API = 'https://api.notion.com/v1';
@@ -2130,6 +2133,177 @@ async function handleTrackVisit(request: Request, env: Env, rawBody: string): Pr
   return json({ ok: true });
 }
 
+// ─── Planificador de viaje (dic 2026) ────────────────────────────────────────
+// La ruta por carretera (con alturas) y la búsqueda de lugares las calcula
+// openrouteservice (HeiGIT, plan gratuito con límite diario; llave en el
+// secreto ORS_API_KEY, nunca en el navegador). El cálculo de batería y
+// paradas se hace en el teléfono (src/utils/tripPlanner.ts).
+// Privacidad: origen y destino solo se envían a openrouteservice para
+// calcular; aquí no se guardan (ni la IP). ops_log registra solo la
+// distancia o el motivo del fallo, para ver el uso contra el límite diario.
+// HeiGIT pasó el servicio de api.openrouteservice.org (apagado en nov 2026) a
+// api.heigit.org. Confirmadas el 18 dic 2026 (ops_log): rutas en
+// /openrouteservice/v2/..., búsqueda en /pelias/v1/autocomplete. Si alguna da
+// 404 se prueba la siguiente; ops_log anota cuál respondió (`via`).
+const ORS_ROUTE_URLS = [
+  'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson',
+  'https://api.heigit.org/v2/directions/driving-car/geojson',
+  'https://api.openrouteservice.org/v2/directions/driving-car/geojson',
+];
+const ORS_PLACES_URLS = [
+  'https://api.heigit.org/pelias/v1/autocomplete',
+  'https://api.heigit.org/openrouteservice/geocode/autocomplete',
+  'https://api.heigit.org/geocode/autocomplete',
+  'https://api.openrouteservice.org/geocode/autocomplete',
+];
+const orsWorking: { route?: number; places?: number; placesLogged?: number } = {};
+
+// Pide a la primera dirección que responda (no 404 ni error de red).
+async function orsFetch(kind: 'route' | 'places', urls: string[], suffix: string, init: RequestInit): Promise<{ res: Response; via: number; tried: unknown[] }> {
+  const start = orsWorking[kind] ?? 0;
+  const order = [start, ...urls.map((_, i) => i).filter((i) => i !== start)];
+  const tried: unknown[] = [];
+  let lastErr: unknown = null;
+  for (const i of order) {
+    try {
+      const res = await fetch(urls[i] + suffix, init);
+      if (res.status === 404) { tried.push({ via: i, status: 404 }); continue; }
+      orsWorking[kind] = i;
+      return { res, via: i, tried };
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw e;
+      tried.push({ via: i, error: String(e).slice(0, 80) });
+      lastErr = e;
+    }
+  }
+  throw lastErr ?? new Error('sin dirección válida: ' + JSON.stringify(tried));
+}
+// Límite suave por visitante, en memoria del Worker (cada instancia lleva su
+// cuenta; no escribe en KV ni D1). Protege el cupo diario de un abuso.
+const TRIP_RL_MAX = 40;
+const TRIP_RL_WINDOW_MS = 60 * 60 * 1000;
+const tripRate = new Map<string, { n: number; since: number }>();
+const placesCache = new Map<string, { at: number; data: unknown }>();
+
+function tripRateLimited(request: Request): boolean {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+  const now = Date.now();
+  const cur = tripRate.get(ip);
+  if (!cur || now - cur.since > TRIP_RL_WINDOW_MS) { tripRate.set(ip, { n: 1, since: now }); return false; }
+  cur.n += 1;
+  if (tripRate.size > 5000) tripRate.clear();
+  return cur.n > TRIP_RL_MAX;
+}
+
+function inGuatemalaArea(lat: number, lng: number): boolean {
+  // Guatemala y un margen para viajes a la frontera (México, Belice, Honduras, El Salvador).
+  return lat >= 12.5 && lat <= 18.6 && lng >= -93.5 && lng <= -87.0;
+}
+
+async function handleTripRoute(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  if (!env.ORS_API_KEY) return json({ error: 'El planificador aún no está activado.', code: 'no_key' }, 503);
+  if (tripRateLimited(request)) return apiError('Demasiadas rutas seguidas. Intenta de nuevo en un rato.', 429);
+  let body: { from?: unknown; to?: unknown };
+  try { body = await request.json(); } catch { return apiError('Datos inválidos'); }
+  const pt = (v: unknown) => {
+    if (!Array.isArray(v) || v.length !== 2) return null;
+    const [lat, lng] = v.map(Number);
+    return Number.isFinite(lat) && Number.isFinite(lng) && inGuatemalaArea(lat, lng) ? [lat, lng] : null;
+  };
+  const from = pt(body.from);
+  const to = pt(body.to);
+  if (!from || !to) return apiError('Origen o destino fuera de Guatemala.');
+
+  const log = (ok: boolean, detail: unknown) => { if (env.DB) ctx.waitUntil(logOp(env.DB, 'trip_route', ok, detail)); };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const { res, via, tried } = await orsFetch('route', ORS_ROUTE_URLS, '', {
+      method: 'POST',
+      headers: { Authorization: env.ORS_API_KEY, 'Content-Type': 'application/json', Accept: 'application/geo+json, application/json' },
+      body: JSON.stringify({
+        coordinates: [[from[1], from[0]], [to[1], to[0]]],
+        elevation: true,
+        instructions: false,
+        // Busca la calle más cercana hasta 2 km (casas o fincas lejos de la vía).
+        radiuses: [2000, 2000],
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      let code: number | undefined;
+      try { code = (JSON.parse(text) as { error?: { code?: number } }).error?.code; } catch { /* no es JSON */ }
+      log(false, { status: res.status, code, via, tried });
+      if (res.status === 429 || res.status === 403) return json({ error: 'El servicio de rutas alcanzó su límite por hoy. Intenta más tarde.', code: 'quota' }, 503);
+      if (code === 2010 || code === 2009) return apiError('No encontramos una calle cerca del origen o del destino.', 422);
+      return json({ error: 'No se pudo calcular la ruta. Intenta de nuevo.' }, 502);
+    }
+    const data = await res.json() as {
+      features?: { geometry?: { coordinates?: number[][] }; properties?: { summary?: { distance?: number; duration?: number } } }[];
+    };
+    const f = data.features?.[0];
+    const raw = f?.geometry?.coordinates ?? [];
+    if (raw.length < 2) { log(false, { error: 'sin geometría' }); return json({ error: 'No se pudo calcular la ruta.' }, 502); }
+    // Se adelgaza la línea: un punto cada ~120 m basta para el mapa y el cálculo.
+    const coords: [number, number, number][] = [];
+    let last: number[] | null = null;
+    for (let i = 0; i < raw.length; i++) {
+      const c = raw[i];
+      const isEnd = i === raw.length - 1;
+      if (last && !isEnd && Math.abs(c[1] - last[1]) + Math.abs(c[0] - last[0]) < 0.0011) continue;
+      coords.push([Math.round(c[1] * 1e5) / 1e5, Math.round(c[0] * 1e5) / 1e5, Math.round(c[2] ?? 0)]);
+      last = c;
+    }
+    const distanceKm = Math.round(((f?.properties?.summary?.distance ?? 0) / 1000) * 10) / 10;
+    const durationMin = Math.round((f?.properties?.summary?.duration ?? 0) / 60);
+    log(true, { km: distanceKm, via, tried });
+    return json({ distanceKm, durationMin, coords });
+  } catch (e) {
+    log(false, { error: (e as Error).name === 'AbortError' ? 'timeout' : String(e).slice(0, 120) });
+    return json({ error: 'El servicio de rutas no respondió. Intenta de nuevo.' }, 504);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function handleTripPlaces(request: Request, env: Env, url: URL): Promise<Response> {
+  if (!env.ORS_API_KEY) return json({ error: 'El planificador aún no está activado.', code: 'no_key' }, 503);
+  const q = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (q.length < 3) return json([]);
+  const key = q.toLowerCase();
+  const hit = placesCache.get(key);
+  if (hit && Date.now() - hit.at < 24 * 3600 * 1000) return json(hit.data);
+  if (tripRateLimited(request)) return apiError('Demasiadas búsquedas seguidas. Intenta de nuevo en un rato.', 429);
+  const params = new URLSearchParams({ text: q, 'boundary.country': 'GT', size: '6', lang: 'es' });
+  try {
+    const { res, via, tried } = await orsFetch('places', ORS_PLACES_URLS, `?${params}`, {
+      headers: { Authorization: env.ORS_API_KEY, Accept: 'application/json' },
+    });
+    if (!res.ok || orsWorking.placesLogged !== via) {
+      orsWorking.placesLogged = via;
+      if (env.DB) await logOp(env.DB, 'trip_places', res.ok, { status: res.status, via, tried });
+    }
+    if (!res.ok) {
+      return json({ error: 'No se pudo buscar el lugar.' }, 502);
+    }
+    const data = await res.json() as { features?: { geometry?: { coordinates?: number[] }; properties?: { name?: string; label?: string; locality?: string; region?: string } }[] };
+    const out = (data.features ?? []).flatMap((f) => {
+      const c = f.geometry?.coordinates;
+      if (!c || c.length < 2) return [];
+      const p = f.properties ?? {};
+      const detail = [p.locality, p.region].filter((v) => v && v !== p.name).join(', ');
+      return [{ name: p.name ?? p.label ?? q, detail, lat: c[1], lng: c[0] }];
+    });
+    if (placesCache.size > 2000) placesCache.clear();
+    placesCache.set(key, { at: Date.now(), data: out });
+    return json(out);
+  } catch (e) {
+    if (env.DB) await logOp(env.DB, 'trip_places', false, { error: String(e).slice(0, 200) });
+    return json({ error: 'No se pudo buscar el lugar.' }, 502);
+  }
+}
+
 // ─── Comunidad de WhatsApp (6 dic 2026) ──────────────────────────────────────
 // /comunidad y /comunidad/<origen> redirigen al enlace de la comunidad y
 // cuentan el clic (solo fecha y origen; sin IP). Es la dirección corta para
@@ -3383,6 +3557,10 @@ export default {
       if (path === 'auth/admin-reset-password' && request.method === 'POST') return handleAdminResetPassword(request, env);
       if (path === 'auth/request-password-reset' && request.method === 'POST') return handleRequestPasswordReset(request, env, ctx);
       if (path === 'contact-admin' && request.method === 'POST') return handleContactAdmin(request, env, ctx);
+
+      // Planificador de viaje (dic 2026)
+      if (path === 'trip/route' && request.method === 'POST') return handleTripRoute(request, env, ctx);
+      if (path === 'trip/places' && request.method === 'GET') return handleTripPlaces(request, env, url);
 
       // Scan: GET /api/scan
       if (path === 'scan' && request.method === 'GET') return handleGetScan(env);

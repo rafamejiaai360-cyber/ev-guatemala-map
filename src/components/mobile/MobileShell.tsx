@@ -4,6 +4,7 @@ import { useStore, vehicleFilterActive } from '../../store/useStore';
 import type { ChargerStation, StationType } from '../../types';
 import { getMyContributionStationIds } from '../../utils/myContributions';
 import FiltersPanel from './FiltersPanel';
+import TripPlanner from './TripPlanner';
 import StationScreen from './StationScreen';
 import StationCard from './StationCard';
 import { RouteAlertCard, RouteModeBar } from './RouteMode';
@@ -95,6 +96,20 @@ export default function MobileShell() {
   }
   const [query, setQuery] = useState('');
   const [showIdentity, setShowIdentity] = useState(false);
+  // Planificador de viaje (dic 2026). Se monta la primera vez que se abre y
+  // queda montado: al volver de "Ver ruta en el mapa" el plan sigue ahí.
+  const [tripOpen, setTripOpen] = useState(false);
+  const [tripMounted, setTripMounted] = useState(false);
+  const tripView = useStore((s) => s.tripView);
+  // El botón del mapa pide abrirlo (openTripPlanner sube tripOpenSeq).
+  useEffect(() => useStore.subscribe((st, prev) => {
+    if (st.tripOpenSeq === prev.tripOpenSeq) return;
+    setDetailId(null);
+    setTab('map');
+    setMode('map');
+    setTripMounted(true);
+    setTripOpen(true);
+  }), []);
 
   const isWide = useIsWide();
   const [routeAlert, dismissRouteAlert] = useRouteMode();
@@ -103,10 +118,10 @@ export default function MobileShell() {
   // ficha del panel izquierdo (sin tarjeta flotante intermedia).
   const shownDetailId = detailId ?? (isWide && tab === 'map' ? selectedStationId : null);
   const detailStation = shownDetailId ? byId.get(shownDetailId) ?? null : null;
-  const backLabel = isWide && tab === 'map' ? 'Estaciones' : detailFrom;
+  const backLabel = isWide && tab === 'map' && !detailId ? (tripOpen ? 'Viaje' : 'Estaciones') : detailFrom;
   // Con la lista plegada, una ficha (tocar un pin) u otra pestaña la vuelven a
   // mostrar mientras estén abiertas; al cerrarlas, se pliega otra vez.
-  const sideFolded = isWide && sideHidden && !shownDetailId && tab === 'map';
+  const sideFolded = isWide && sideHidden && !shownDetailId && !tripOpen && tab === 'map';
   // Leaflet no se entera solo de que su caja cambió de ancho: al terminar la
   // animación se le avisa como si la ventana hubiera cambiado de tamaño.
   useEffect(() => {
@@ -119,7 +134,7 @@ export default function MobileShell() {
 
   function openDetail(id: string) {
     maybeInviteAfterBrowsing(!!currentUser, setJoinPrompt);
-    setDetailFrom(tab === 'map' ? (mode === 'list' ? 'Lista' : 'Mapa') : BACK_LABEL[tab]);
+    setDetailFrom(tripOpen ? 'Viaje' : tab === 'map' ? (mode === 'list' ? 'Lista' : 'Mapa') : BACK_LABEL[tab]);
     setDetailId(id);
     // En computadora el mapa queda visible: marcar y centrar la estación.
     if (isWide) setSelectedStationId(id);
@@ -161,6 +176,7 @@ export default function MobileShell() {
   }
   function goTab(next: Tab) {
     if (next === 'profile' && currentUser) void loadMyStations();
+    setTripOpen(false);
     setDetailId(null);
     if (isWide) setSelectedStationId(null);
     setTab(next);
@@ -327,6 +343,14 @@ export default function MobileShell() {
           onOpen={openDetail}
         />
         <RouteModeBar />
+        {tripView && !tripOpen && (
+          <div className="m-tripbar m-glass" role="status">
+            <span className="m-tripbar-ic">{Icon.nav}</span>
+            <span className="m-tripbar-txt"><small>Viaje planeado</small><b>{tripView.to.name}</b></span>
+            <button type="button" className="m-tripbar-open" onClick={() => setTripOpen(true)}>Ver plan</button>
+            <button type="button" className="m-tripbar-x" aria-label="Quitar la ruta del mapa" onClick={() => useStore.getState().setTripView(null)}>×</button>
+          </div>
+        )}
       </section>
 
       {/* ---------- Pestaña Actividad ---------- */}
@@ -435,6 +459,21 @@ export default function MobileShell() {
           )}
         </div>
       </section>
+
+      {/* ---------- Planificador de viaje ---------- */}
+      <div className={`m-detail m-scroll m-tripwrap${tripOpen ? ' on' : ''}`} aria-hidden={!tripOpen}>
+        {tripMounted && (
+          <TripPlanner
+            onBack={() => setTripOpen(false)}
+            onOpenStation={(id) => openDetail(id)}
+            onShowRoute={() => {
+              if (!isWide) { setTripOpen(false); setSelectedStationId(null); }
+              const t = useStore.getState().tripView;
+              if (t) useStore.getState().setTripView({ line: t.line, from: t.from, to: t.to, stops: t.stops });
+            }}
+          />
+        )}
+      </div>
 
       {/* ---------- Ficha completa ---------- */}
       <div className={`m-detail m-scroll${detailStation ? ' on' : ''}`} aria-hidden={!detailStation}>
