@@ -514,6 +514,13 @@
 .m-report-note { background: var(--blue-soft); color: var(--blue); border-radius: 12px; padding: 9px 12px; display: grid; gap: 1px; }
 .m-report-note b { font-size: 13.5px; font-weight: 600; }
 .m-report-note small { font-size: 12.5px; }
+.m-report-list { display: grid; gap: 6px; }
+.m-report-list > b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.m-report-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.m-report-list li { background: var(--ghost); border-radius: 12px; padding: 9px 11px; display: grid; gap: 3px; font-size: 13.5px; color: var(--ink); }
+.m-report-list li span { display: flex; justify-content: space-between; gap: 10px; }
+.m-report-list li small, .m-report-done small { font-size: 12px; color: var(--ink2); }
+.m-report-list q { overflow-wrap: anywhere; }
 .m-report-q { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
 .m-report-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .m-report-opts button { font: inherit; font-size: 13.5px; text-align: left; border: 0; cursor: pointer; padding: 10px 11px; border-radius: 12px; background: var(--ghost); color: var(--ink); transition: transform .2s var(--ease); }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../store/useStore';
 import type { ChargerStation } from '../types';
 
@@ -33,8 +33,43 @@ function timeAgo(sqlUtc: string): string {
 
 function confirmedLabel(station: ChargerStation): string | null {
   if (!station.lastConfirmedAt) return null;
+  // Con el cargador caído, "Confirmada" confunde (dic 2026)
+  if (station.status !== 'active' && station.status !== 'partial') return null;
   const count = (station.confirmCount ?? 0) > 1 ? ` · ${station.confirmCount} confirmaciones` : '';
   return `✓ Confirmada ${timeAgo(station.lastConfirmedAt)}${count}`;
+}
+
+interface PublicReport { id: number; kind: string; comment: string | null; createdAt: string }
+
+// Lo que otros conductores reportaron sobre la falla actual (dic 2026, a
+// pedido de Rafa): tipo, comentario y fecha, nunca quién lo escribió.
+function DriverReports({ station, refresh }: Props & { refresh: boolean }) {
+  const [rows, setRows] = useState<PublicReport[]>([]);
+  const open = station.openReports ?? 0;
+  const relevant = station.type !== 'residential' && (open > 0 || station.status !== 'active');
+  useEffect(() => {
+    if (!relevant) return;
+    let alive = true;
+    fetch(`/api/stations/${encodeURIComponent(station.id)}/reports`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => { if (alive) setRows(Array.isArray(d) ? d as PublicReport[] : []); })
+      .catch(() => { if (alive) setRows([]); });
+    return () => { alive = false; };
+  }, [station.id, station.status, open, relevant, refresh]);
+  if (!relevant || rows.length === 0) return null;
+  return (
+    <div className="m-report-list">
+      <b>Lo que reportaron otros conductores</b>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.id}>
+            <span>{OPTIONS.find((o) => o.kind === r.kind)?.label ?? r.kind}<small>{timeAgo(r.createdAt)}</small></span>
+            {r.comment && <q>{r.comment}</q>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export default function StationVerification({ station }: Props) {
@@ -136,6 +171,8 @@ export default function StationVerification({ station }: Props) {
         </div>
       )}
 
+      <DriverReports key={station.id} station={station} refresh={detailSent} />
+
       <p className="m-report-q">¿Cómo encontraste el punto de carga?</p>
 
       {!sent ? (
@@ -168,6 +205,7 @@ export default function StationVerification({ station }: Props) {
                 onChange={(e) => setDetail(e.target.value)}
                 placeholder='¿Quieres agregar un detalle? Opcional. Ej.: "el conector CCS2 está quebrado"'
               />
+              {station.type !== 'residential' && <small>Otros conductores verán tu comentario, sin tu nombre.</small>}
               <button type="button" className="m-btn ghost" disabled={!detail.trim() || sending !== null} onClick={sendDetail}>
                 {sending === 'detail' ? 'Enviando…' : 'Enviar detalle'}
               </button>
@@ -179,7 +217,7 @@ export default function StationVerification({ station }: Props) {
 
       <div className="m-report-foot">
         {confirmed && <span className="ok">{confirmed}</span>}
-        {!confirmed && <span>{stale ? 'Sin confirmar recientemente' : 'Nadie la ha confirmado todavía'}</span>}
+        {!confirmed && (station.status === 'active' || station.status === 'partial') && <span>{stale ? 'Sin confirmar recientemente' : 'Nadie la ha confirmado todavía'}</span>}
         {currentUser && (
           <button type="button" onClick={handleGpsCorrect} disabled={gpsBusy}>
             {gpsBusy ? 'Obteniendo GPS…' : '📍 Corregir ubicación con mi GPS'}

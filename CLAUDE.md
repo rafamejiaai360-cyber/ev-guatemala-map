@@ -800,6 +800,29 @@ https://claude.ai/artifact/3iGUn1wG5SaMqZd5dQLA7t
 - Sin migración de base de datos (columnas existentes; valores nuevos en
   `status`).
 
+**Historial de fallas y comentarios visibles (21 dic 2026, rama
+`historial-fallas`, publicado directo en prod el 21 dic 2026 sin pasar por
+staging, a pedido explícito de Rafa)**: al marcar un reporte
+como revisado desaparecía del panel (seguía en `station_events`) y los
+conductores no veían el comentario.
+- **Panel → Reportes** tiene 3 vistas: "Sin revisar" (la de siempre), "En
+  falla" (toda estación no activa: desde cuándo, último reporte) e
+  "Historial" (todas las que han tenido reportes o cambios). `FaultHistory.tsx`,
+  `GET /api/reports/history`: línea de tiempo armada solo con
+  `station_events` (`buildHistory`), así que incluye lo anterior a esta fecha.
+- **Registrar llamada**: `POST /api/stations/:id/followup` → evento
+  `followup`, solo lo ve el admin y no cambia el estado.
+- **Ficha pública**: "Lo que reportaron otros conductores" (`DriverReports` en
+  `StationVerification.tsx`, `GET /api/stations/:id/reports`): tipo, comentario
+  y fecha, **nunca quién**; tapa correos y teléfonos escritos en el texto. Solo
+  la falla actual (posterior a la última vez Activa, máx. 90 días y 10
+  reportes). Las residenciales no exponen nada. El admin puede ocultar un
+  reporte (`POST /api/reports/:id/visibility`, evento `report_visibility`).
+- **Corregido**: revisar un reporte ponía `last_confirmed_at=now` aunque
+  quedara fuera de servicio ("✓ Confirmada hoy"). Ahora solo si queda Activa,
+  y la ficha no muestra "Confirmada" si no está activa o parcial.
+- Sin migración. No hay teléfono de contacto por estación en la base.
+
 **Aviso a Telegram de reseñas y fotos (25 oct 2026, rama
 `avisos-resenas-fotos`, publicado directo en prod el 25 oct 2026 sin pasar
 por staging, a pedido explícito de Rafa — staging no tiene Telegram)**: `handlePostReview` y
