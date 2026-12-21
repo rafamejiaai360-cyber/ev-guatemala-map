@@ -138,7 +138,7 @@ type EventType =
   | 'created' | 'updated' | 'confirmed_ok' | 'reported_issue' | 'reported_closed'
   | 'report_resolved' | 'proposal_submitted' | 'proposal_approved'
   | 'proposal_rejected' | 'status_changed' | 'archived' | 'restored' | 'owner_assigned'
-  | 'report_detail';
+  | 'report_detail' | 'report_visibility' | 'followup';
 
 function eventStmt(
   db: D1Database,
@@ -3047,10 +3047,13 @@ async function handleResolveReports(stationId: string, request: Request, env: En
       eventStmt(env.DB, stationId, 'status_changed', admin, { from: station.status, to: status, note, by: 'admin', via: 'reports' }),
     );
   }
+  // Solo cuenta como "confirmada" si el admin comprobó que funciona: una
+  // fuera de servicio no debe salir como "✓ Confirmada hoy" (dic 2026).
+  const works = (status ?? station.status) === 'active';
   stmts.push(
     env.DB.prepare(
-      `UPDATE stations SET open_reports = 0, verification_status = 'verified',
-         last_confirmed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
+      `UPDATE stations SET open_reports = 0,${works ? " verification_status = 'verified', last_confirmed_at = datetime('now')," : ''}
+         updated_at = datetime('now') WHERE id = ?`
     ).bind(stationId),
     eventStmt(env.DB, stationId, 'report_resolved', admin, { reports: open, status: status ?? station.status, note }),
   );
@@ -3058,6 +3061,166 @@ async function handleResolveReports(stationId: string, request: Request, env: En
   invalidateStationsCache();
   ctx.waitUntil(syncStationToNotion(env, stationId));
   return json({ ok: true, status: status ?? station.status, statusNote: note });
+}
+
+// ─── Historial de fallas (dic 2026) ──────────────────────────────────────────
+// Todo sale de station_events (inmutable): reportes, cambios de estado,
+// revisiones y seguimientos del admin. No hay tabla nueva.
+interface HistoryRow {
+  id: number; station_id: string; event_type: string; actor_email: string | null;
+  actor_name: string | null; actor_role: string | null; payload: string; created_at: string;
+}
+interface HistoryItem {
+  id: number;
+  type: 'report' | 'status' | 'resolved' | 'followup' | 'confirmed';
+  createdAt: string;
+  who: string | null;
+  role: string | null;
+  kind?: string;
+  comment?: string | null;
+  hidden?: boolean;
+  from?: string | null;
+  to?: string;
+  note?: string | null;
+}
+
+const HISTORY_EVENTS_SQL = `(e.event_type IN ('reported_issue', 'report_detail', 'report_visibility', 'report_resolved', 'status_changed', 'followup', 'confirmed_ok')
+  OR (e.event_type IN ('updated', 'proposal_approved') AND e.payload LIKE '%"field":"status"%'))`;
+
+// Convierte los eventos de UNA estación (del más viejo al más nuevo) en la
+// línea de tiempo. El detalle y la visibilidad se unen a su reporte.
+function buildHistory(rows: HistoryRow[]): HistoryItem[] {
+  const items: HistoryItem[] = [];
+  const reports = new Map<number, HistoryItem>();
+  for (const e of rows) {
+    let p: Record<string, unknown> = {};
+    try { p = JSON.parse(e.payload || '{}') ?? {}; } catch { /* evento sin detalle legible */ }
+    const base = { id: e.id, createdAt: e.created_at, who: e.actor_name ?? e.actor_email, role: e.actor_role };
+    const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
+    if (e.event_type === 'reported_issue') {
+      const item: HistoryItem = { ...base, type: 'report', kind: text(p.kind) ?? 'broken', comment: text(p.comment), hidden: false };
+      reports.set(e.id, item);
+      items.push(item);
+    } else if (e.event_type === 'report_detail') {
+      const r = reports.get(Number(p.report_id));
+      if (r) r.comment = r.comment ?? text(p.comment);
+    } else if (e.event_type === 'report_visibility') {
+      const r = reports.get(Number(p.report_id));
+      if (r) r.hidden = p.hidden === true;
+    } else if (e.event_type === 'status_changed') {
+      items.push({ ...base, type: 'status', from: text(p.from), to: text(p.to) ?? '', note: text(p.note) });
+    } else if (e.event_type === 'updated' || e.event_type === 'proposal_approved') {
+      const d = (Array.isArray(p.changes) ? p.changes : []).find((c: { field?: string }) => c?.field === 'status') as { old?: unknown; new?: unknown } | undefined;
+      if (d) items.push({ ...base, type: 'status', from: text(d.old), to: text(d.new) ?? '', note: null });
+    } else if (e.event_type === 'report_resolved') {
+      items.push({ ...base, type: 'resolved', to: text(p.status) ?? '', note: text(p.note) });
+    } else if (e.event_type === 'followup') {
+      items.push({ ...base, type: 'followup', note: text(p.note) });
+    } else if (e.event_type === 'confirmed_ok') {
+      items.push({ ...base, type: 'confirmed' });
+    }
+  }
+  return items;
+}
+
+// Comentarios públicos: sin nombre ni correo de quien reportó, y tapando
+// correos y teléfonos que alguien haya escrito dentro del texto.
+function redactContact(text: string): string {
+  return text
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '•••')
+    .replace(/(?:\+?502[\s-]?)?\b\d{4}[\s-]?\d{4}\b/g, '•••');
+}
+
+// Público: qué reportaron otros conductores sobre la falla actual. Solo lo
+// posterior a la última vez que quedó Activa y de los últimos 90 días.
+// Las residenciales no exponen nada (privacidad de la vivienda).
+async function handlePublicStationReports(stationId: string, env: Env): Promise<Response> {
+  if (!env.DB) return apiError('Base de datos no configurada', 503);
+  const station = await getStation(env.DB, stationId);
+  if (!station || station.approval_status !== 'active' || station.status === 'gone') return apiError('Estación no encontrada', 404);
+  if (station.type === 'residential') return json([]);
+  const { results } = await env.DB.prepare(
+    `SELECT e.id, e.station_id, e.event_type, NULL AS actor_email, NULL AS actor_name, NULL AS actor_role, e.payload, e.created_at
+       FROM station_events e WHERE e.station_id = ? AND ${HISTORY_EVENTS_SQL} ORDER BY e.id DESC LIMIT 500`
+  ).bind(stationId).all<HistoryRow>();
+  const items = buildHistory(results.reverse());
+  let start = 0;
+  items.forEach((i, n) => { if ((i.type === 'status' || i.type === 'resolved') && i.to === 'active') start = n + 1; });
+  const minDate = Date.now() - 90 * 86_400_000;
+  return json(items.slice(start)
+    .filter((i) => i.type === 'report' && !i.hidden && Date.parse(i.createdAt.replace(' ', 'T') + 'Z') >= minDate)
+    .reverse().slice(0, 10)
+    .map((i) => ({ id: i.id, kind: i.kind, comment: i.comment ? redactContact(i.comment) : null, createdAt: i.createdAt })));
+}
+
+// Admin: estaciones en falla + todas las que alguna vez tuvieron un reporte,
+// un cambio de estado o un seguimiento, cada una con su línea de tiempo.
+async function handleReportsHistory(request: Request, env: Env): Promise<Response> {
+  const admin = await getUserFromToken(request, env);
+  if (!admin || admin.role !== 'admin') return apiError('Solo administradores', 403);
+  if (!env.DB) return apiError('Base de datos no configurada', 503);
+  const [{ results: sts }, { results: evs }] = await Promise.all([
+    env.DB.prepare(
+      `SELECT id, name, type, access, zone, address, network, status, status_note, status_updated_at, open_reports
+         FROM stations WHERE approval_status = 'active'`
+    ).all<{
+      id: string; name: string; type: string; access: string; zone: string | null; address: string | null; network: string | null;
+      status: string; status_note: string | null; status_updated_at: string | null; open_reports: number;
+    }>(),
+    env.DB.prepare(
+      `SELECT e.id, e.station_id, e.event_type, e.actor_email, u.name AS actor_name, e.actor_role, e.payload, e.created_at
+         FROM station_events e LEFT JOIN users u ON u.email = e.actor_email
+        WHERE ${HISTORY_EVENTS_SQL} ORDER BY e.id DESC LIMIT 5000`
+    ).all<HistoryRow>(),
+  ]);
+  const byStation = new Map<string, HistoryRow[]>();
+  for (const e of evs.reverse()) {
+    const list = byStation.get(e.station_id);
+    if (list) list.push(e); else byStation.set(e.station_id, [e]);
+  }
+  const out = sts.map((s) => {
+    const items = buildHistory(byStation.get(s.id) ?? []);
+    // Desde cuándo falla: el último paso de Activa a otro estado.
+    let faultSince: string | null = null;
+    if (s.status !== 'active') {
+      const start = items.filter((i) => i.type === 'status' && i.from === 'active' && i.to !== 'active').pop();
+      faultSince = start?.createdAt ?? s.status_updated_at;
+    }
+    return {
+      id: s.id, name: s.name, type: s.type, access: s.access, zone: s.zone || '', address: s.address || '', network: s.network || '',
+      status: s.status, statusNote: s.status_note, faultSince, openReports: s.open_reports, items: items.reverse(),
+    };
+  }).filter((s) => s.status !== 'active' || s.items.some((i) => i.type !== 'confirmed'));
+  const last = (s: { items: HistoryItem[] }) => s.items[0]?.id ?? 0;
+  out.sort((a, b) => last(b) - last(a));
+  return json(out);
+}
+
+// Admin: deja constancia de una llamada o visita, sin cambiar el estado.
+async function handlePostFollowup(stationId: string, request: Request, env: Env): Promise<Response> {
+  const admin = await getUserFromToken(request, env);
+  if (!admin || admin.role !== 'admin') return apiError('Solo administradores', 403);
+  if (!env.DB) return apiError('Base de datos no configurada', 503);
+  if (!await getStation(env.DB, stationId)) return apiError('Estación no encontrada', 404);
+  const body = await request.json().catch(() => ({})) as { note?: unknown };
+  const note = cleanComment(body.note);
+  if (!note) return apiError('Escribe qué te dijeron');
+  await eventStmt(env.DB, stationId, 'followup', admin, { note }).run();
+  return json({ ok: true }, 201);
+}
+
+// Admin: oculta (o vuelve a mostrar) un reporte en la ficha pública.
+async function handleReportVisibility(reportId: number, request: Request, env: Env): Promise<Response> {
+  const admin = await getUserFromToken(request, env);
+  if (!admin || admin.role !== 'admin') return apiError('Solo administradores', 403);
+  if (!env.DB) return apiError('Base de datos no configurada', 503);
+  const body = await request.json().catch(() => ({})) as { hidden?: unknown };
+  if (typeof body.hidden !== 'boolean') return apiError('Falta indicar si se oculta');
+  const report = await env.DB.prepare("SELECT station_id FROM station_events WHERE id = ? AND event_type = 'reported_issue'")
+    .bind(reportId).first<{ station_id: string }>();
+  if (!report) return apiError('Reporte no encontrado', 404);
+  await eventStmt(env.DB, report.station_id, 'report_visibility', admin, { report_id: reportId, hidden: body.hidden }).run();
+  return json({ ok: true });
 }
 
 // Solicitud de uso de una estación residencial (fase piloto): no toca datos
@@ -3834,6 +3997,13 @@ export default {
         return handlePostStationReport(stationReportMatch[1], request, env, ctx);
       }
       if (path === 'reports' && request.method === 'GET') return handleListReports(request, env);
+      if (path === 'reports/history' && request.method === 'GET') return handleReportsHistory(request, env);
+      const visibilityMatch = path.match(/^reports\/(\d+)\/visibility$/);
+      if (visibilityMatch && request.method === 'POST') return handleReportVisibility(Number(visibilityMatch[1]), request, env);
+      const publicReportsMatch = path.match(/^stations\/([^/]+)\/reports$/);
+      if (publicReportsMatch && request.method === 'GET') return handlePublicStationReports(publicReportsMatch[1], env);
+      const followupMatch = path.match(/^stations\/([^/]+)\/followup$/);
+      if (followupMatch && request.method === 'POST') return handlePostFollowup(followupMatch[1], request, env);
       const resolveMatch = path.match(/^stations\/([^/]+)\/reports\/resolve$/);
       if (resolveMatch && request.method === 'POST') {
         return handleResolveReports(resolveMatch[1], request, env, ctx);

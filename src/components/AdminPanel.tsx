@@ -1574,7 +1574,7 @@ export default function AdminPanel() {
         {tab === 'reports' && (
           <div>
             <h2 className="text-sm font-semibold text-gray-900 mb-1">Reportes de usuarios</h2>
-            <p className="text-xs text-gray-400 mb-5">Lo que contestaron en "¿Cómo encontraste el punto de carga?". Investiga, elige el estado y márcalos como revisados.</p>
+            <p className="text-xs text-gray-400 mb-5">Lo que contestaron en "¿Cómo encontraste el punto de carga?". Investiga, elige el estado y márcalos como revisados. En "En falla" e "Historial" queda todo registrado.</p>
             <ReportsTab />
           </div>
         )}

@@ -3,6 +3,8 @@ import { useStore } from '../../store/useStore';
 import type { ChargerStatus } from '../../types';
 import { stationKind } from '../../utils/stationKind';
 import { ADMIN_STATUS_OPTIONS } from '../../utils/stationStatus';
+import FaultHistory from './FaultHistory';
+import { KIND_LABEL, fmt, sqlDate } from './reportFormat';
 
 // Pestaña "Reportes" del panel (oct 2026, a pedido de Rafa): lo que los
 // usuarios contestaron en "¿Cómo encontraste el punto de carga?". Un reporte
@@ -33,32 +35,39 @@ interface StationReports {
   reports: Report[];
 }
 
-const KIND_LABEL: Record<string, { label: string; cls: string }> = {
-  partial: { label: '⚠️ Funciona a medias', cls: 'bg-amber-50 text-amber-700' },
-  broken: { label: '❌ No funciona', cls: 'bg-red-50 text-red-600' },
-  blocked: { label: '🚫 No pude usarla', cls: 'bg-orange-50 text-orange-700' },
-  gone: { label: '🗑️ Ya no existe', cls: 'bg-gray-100 text-gray-600' },
-};
-
-
 const KIND_NAME: Record<string, string> = { public: 'Pública', 'semi-public': 'Semi-pública', residential: 'Residencial' };
 
-function sqlDate(s: string): Date {
-  return new Date(s.replace(' ', 'T') + 'Z');
-}
-// Fecha y hora de Guatemala
-function fmt(s: string): string {
-  return sqlDate(s).toLocaleString('es-GT', {
-    day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Guatemala',
-  });
-}
 function ago(s: string | null): string {
   if (!s) return 'nunca';
   const days = Math.floor((Date.now() - sqlDate(s).getTime()) / 86_400_000);
   return days <= 0 ? 'hoy' : days === 1 ? 'hace 1 día' : `hace ${days} días`;
 }
 
+type View = 'open' | 'fault' | 'history';
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'open', label: 'Sin revisar' },
+  { id: 'fault', label: 'En falla' },
+  { id: 'history', label: 'Historial' },
+];
+
 export default function ReportsTab() {
+  const [view, setView] = useState<View>('open');
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1.5" role="group" aria-label="Vista de reportes">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => setView(v.id)}
+            className={`text-sm font-medium px-3.5 py-2 rounded-xl ${view === v.id ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600'}`}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {view === 'open' ? <OpenReports /> : <FaultHistory key={view} onlyFaults={view === 'fault'} />}
+    </div>
+  );
+}
+
+function OpenReports() {
   const { authToken, loadDynamicStations } = useStore();
   const [rows, setRows] = useState<StationReports[] | null>(null);
   const [error, setError] = useState<string | null>(null);
