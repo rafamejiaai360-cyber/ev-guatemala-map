@@ -801,7 +801,8 @@ https://claude.ai/artifact/3iGUn1wG5SaMqZd5dQLA7t
   `status`).
 
 **Historial de fallas y comentarios visibles (21 dic 2026, rama
-`historial-fallas`, pendiente de visto bueno de Rafa)**: al marcar un reporte
+`historial-fallas`, publicado directo en prod el 21 dic 2026 sin pasar por
+staging, a pedido explícito de Rafa)**: al marcar un reporte
 como revisado desaparecía del panel (seguía en `station_events`) y los
 conductores no veían el comentario.
 - **Panel → Reportes** tiene 3 vistas: "Sin revisar" (la de siempre), "En
