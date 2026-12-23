@@ -823,8 +823,8 @@ conductores no veían el comentario.
   y la ficha no muestra "Confirmada" si no está activa o parcial.
 - Sin migración. No hay teléfono de contacto por estación en la base.
 
-**Falla por conector (22 dic 2026, rama `historial-fallas`, pendiente de visto
-bueno de Rafa)**: caso Interplaza Escuintla — un conector dañado y el otro bueno.
+**Falla por conector (22 dic 2026, rama `historial-fallas`, PR #57, con vista
+previa de la rama y publicado en prod el 22 dic 2026 con visto bueno de Rafa)**: caso Interplaza Escuintla — un conector dañado y el otro bueno.
 - **Dato**: `out: true` dentro del conector en `stations.connectors` (sin
   migración). Solo lo pone el admin; altas y ediciones no pueden (el Worker lo
   quita con `withoutFaults`) y una edición de conectores conserva las marcas
