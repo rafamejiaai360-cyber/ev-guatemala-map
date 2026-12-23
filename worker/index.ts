@@ -742,7 +742,7 @@ async function handlePostStation(request: Request, env: Env, ctx: ExecutionConte
        VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`
     ).bind(
       body.id, type, body.name, body.address ?? '', body.zone ?? 'Guatemala', body.lat, body.lng,
-      body.network ?? 'Desconocido', access, JSON.stringify(body.connectors ?? []),
+      body.network ?? 'Desconocido', access, JSON.stringify(withoutFaults(body.connectors)),
       adaptersToDb(sanitizeAdapters(body.adapters).filter(a => !(body.connectors ?? []).some(c => c.type === a))),
       notes || null, price, body.source ?? 'Manual',
       `https://www.google.com/maps/search/?api=1&query=${body.lat},${body.lng}`,
@@ -769,6 +769,55 @@ function parseConnectors(raw: string | null): unknown[] {
     if (Array.isArray(parsed) && parsed.length > 0) return parsed;
   } catch {}
   return [{ type: 'Type2', power_kw: 7.4, level: 'L2' }];
+}
+
+// ─── Falla por conector (dic 2026) ───────────────────────────────────────────
+// Un conector dañado lleva `out: true` dentro de `connectors` (sin columna
+// nueva). Solo lo cambia el admin al revisar reportes; ni las altas ni las
+// ediciones pueden ponerlo, y una edición de conectores conserva las marcas.
+interface StoredConnector { type?: string; out?: boolean; [k: string]: unknown }
+const CONNECTOR_NAME: Record<string, string> = { Type2: 'Tipo 2', GBT: 'GB/T' };
+
+function readConnectors(raw: string | null): StoredConnector[] {
+  try {
+    const parsed = JSON.parse(raw || '[]');
+    return Array.isArray(parsed) ? parsed.filter((c) => c && typeof c === 'object') : [];
+  } catch { return []; }
+}
+
+function withoutFaults(list: unknown): StoredConnector[] {
+  return (Array.isArray(list) ? list : []).map((c) => {
+    const plain = { ...(c as StoredConnector) };
+    delete plain.out;
+    return plain;
+  });
+}
+
+// "CHAdeMO", o "J1772 (1)" / "J1772 (2)" si hay repetidos.
+function connectorLabels(list: StoredConnector[]): string[] {
+  return list.map((c, i) => {
+    const name = CONNECTOR_NAME[c.type ?? ''] ?? c.type ?? 'Conector';
+    if (list.filter((x) => x.type === c.type).length < 2) return name;
+    return `${name} (${list.slice(0, i + 1).filter((x) => x.type === c.type).length})`;
+  });
+}
+
+// Marcas coherentes con el estado: Activa no lleva ninguna, y "parcialmente"
+// no puede tenerlas todas.
+function faultsForStatus(list: StoredConnector[], status: string): StoredConnector[] {
+  const contradicts = status === 'active' || (status === 'partial' && list.every((c) => c.out));
+  return contradicts && list.some((c) => c.out) ? withoutFaults(list) : list;
+}
+
+// Lista editada + las marcas de falla que ya tenía cada conector (por tipo y
+// orden entre los del mismo tipo).
+function keepFaults(current: StoredConnector[], edited: unknown): StoredConnector[] {
+  const seen: Record<string, number> = {};
+  return withoutFaults(edited).map((c) => {
+    const type = c.type ?? '';
+    const n = seen[type] = (seen[type] ?? 0) + 1;
+    return current.filter((x) => x.type === type)[n - 1]?.out ? { ...c, out: true } : c;
+  });
 }
 
 async function handleGetPendingStations(request: Request, env: Env): Promise<Response> {
@@ -875,15 +924,7 @@ function buildStationUpdate(
     if (!(field in changes)) continue;
     let newVal: unknown = changes[field];
     let oldVal: unknown = (current as unknown as Record<string, unknown>)[field];
-    if (field === 'connectors') {
-      newVal = JSON.stringify(changes.connectors);
-      oldVal = current.connectors;
-      if (newVal === oldVal) continue;
-      sets.push('connectors = ?');
-      values.push(newVal);
-      diff.push({ field, old: oldVal, new: newVal });
-      continue;
-    }
+    if (field === 'connectors') continue; // abajo: depende también del estado
     if (field === 'adapters') {
       newVal = adaptersToDb(sanitizeAdapters(changes.adapters));
       oldVal = adaptersToDb(parseAdapters(current.adapters));
@@ -913,7 +954,14 @@ function buildStationUpdate(
     (next as unknown as Record<string, unknown>)[columnFor[field]] = newVal;
     diff.push({ field, old: oldVal, new: newVal });
   }
-  if (diff.some((d) => d.field === 'connectors')) next.connectors = JSON.stringify(changes.connectors);
+  const oldPlugs = readConnectors(current.connectors);
+  const newPlugs = faultsForStatus('connectors' in changes ? keepFaults(oldPlugs, changes.connectors) : oldPlugs, next.status);
+  if (JSON.stringify(newPlugs) !== JSON.stringify(oldPlugs)) {
+    next.connectors = JSON.stringify(newPlugs);
+    sets.push('connectors = ?');
+    values.push(next.connectors);
+    diff.push({ field: 'connectors', old: current.connectors, new: next.connectors });
+  }
   if (diff.some((d) => d.field === 'adapters')) next.adapters = adaptersToDb(sanitizeAdapters(changes.adapters));
   if (appendLog) log = joinHistory(log, appendLog);
   if (log !== (current.verification_log ?? '')) {
@@ -2897,7 +2945,7 @@ function daysAgoLabel(sqlUtc: string | null): string {
 async function handlePostStationReport(stationId: string, request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (!env.DB) return apiError('Base de datos no configurada', 503);
   const user = await getUserFromToken(request, env);
-  const body = await request.json().catch(() => ({})) as { kind?: unknown; comment?: unknown; reportId?: unknown; token?: unknown };
+  const body = await request.json().catch(() => ({})) as { kind?: unknown; connector?: unknown; comment?: unknown; reportId?: unknown; token?: unknown };
   const station = await getStation(env.DB, stationId);
   if (!station || station.approval_status !== 'active' || station.status === 'gone') return apiError('Estación no encontrada', 404);
   const secret = env.JWT_SECRET ?? '';
@@ -2927,6 +2975,14 @@ async function handlePostStationReport(stationId: string, request: Request, env:
   const kind = typeof body.kind === 'string' && body.kind in REPORT_KINDS ? body.kind : null;
   if (!kind) return apiError('Tipo de reporte no válido');
   const comment = cleanComment(body.comment);
+  // Conector que falló (dic 2026): su posición en la lista, o 'all'. Se guarda
+  // el nombre, que sigue siendo legible aunque la lista cambie después.
+  let connector: string | null = null;
+  const labels = connectorLabels(readConnectors(station.connectors));
+  if (body.connector != null && (kind === 'broken' || kind === 'partial') && labels.length > 1) {
+    connector = body.connector === 'all' ? 'Todos los conectores' : labels[Number(body.connector)] ?? null;
+    if (!connector) return apiError('Conector no válido');
+  }
 
   // Límite: un reporte por persona y estación cada 6 h. Con cuenta se mira el
   // historial; sin cuenta, una marca temporal en KV con un HMAC de la IP (la
@@ -2944,7 +3000,7 @@ async function handlePostStationReport(stationId: string, request: Request, env:
     await env.PHOTOS.put(rlKey, '1', { expirationTtl: REPORT_WINDOW_S });
   }
 
-  const payload = { kind, ...(comment ? { comment } : {}), anon: !user };
+  const payload = { kind, ...(connector ? { connector } : {}), ...(comment ? { comment } : {}), anon: !user };
   let reportId: number;
   if (kind === 'ok') {
     const [, ev] = await env.DB.batch([
@@ -2962,7 +3018,7 @@ async function handlePostStationReport(stationId: string, request: Request, env:
     const who = user ? `${user.name} (${user.email})` : 'Visitante sin cuenta';
     const origin = new URL(request.url).origin;
     ctx.waitUntil(notifyAdmin(env, `Reporte: ${station.name}`,
-      `"${REPORT_KINDS[kind]}" · ${who}` +
+      `"${REPORT_KINDS[kind]}"${connector ? ` · ${connector}` : ''} · ${who}` +
       (comment ? `\nComentario: "${comment}"` : '') +
       `\nReportes sin revisar: ${open} · Última carga confirmada: ${daysAgoLabel(station.last_confirmed_at ?? null)}` +
       `\nRevisar: ${origin}/admin`));
@@ -2988,11 +3044,11 @@ async function handleListReports(request: Request, env: Env): Promise<Response> 
   const ids = Array.from(new Set(evs.map((e) => e.station_id)));
   const marks = ids.map(() => '?').join(', ');
   const { results: sts } = await env.DB.prepare(
-    `SELECT id, name, type, access, zone, status, status_note, status_updated_at, status_source, last_confirmed_at
+    `SELECT id, name, type, access, zone, status, status_note, status_updated_at, status_source, last_confirmed_at, connectors
        FROM stations WHERE id IN (${marks})`
   ).bind(...ids).all<{
     id: string; name: string; type: string; access: string; zone: string | null; status: string; status_note: string | null;
-    status_updated_at: string | null; status_source: string | null; last_confirmed_at: string | null;
+    status_updated_at: string | null; status_source: string | null; last_confirmed_at: string | null; connectors: string;
   }>();
   const { results: details } = await env.DB.prepare(
     `SELECT payload FROM station_events WHERE event_type = 'report_detail' AND station_id IN (${marks})`
@@ -3008,11 +3064,11 @@ async function handleListReports(request: Request, env: Env): Promise<Response> 
     return {
       id: s.id, name: s.name, type: s.type, access: s.access, zone: s.zone || '', status: s.status,
       statusNote: s.status_note, statusUpdatedAt: s.status_updated_at, statusSource: s.status_source,
-      lastConfirmedAt: s.last_confirmed_at,
+      lastConfirmedAt: s.last_confirmed_at, connectors: readConnectors(s.connectors),
       reports: evs.filter((e) => e.station_id === id).map((e) => {
-        const p = JSON.parse(e.payload || '{}') as { kind?: string; comment?: string; anon?: boolean };
+        const p = JSON.parse(e.payload || '{}') as { kind?: string; connector?: string; comment?: string; anon?: boolean };
         return {
-          id: e.id, kind: p.kind ?? 'broken', comment: p.comment ?? detailBy.get(e.id) ?? null,
+          id: e.id, kind: p.kind ?? 'broken', connector: p.connector ?? null, comment: p.comment ?? detailBy.get(e.id) ?? null,
           email: e.actor_email, name: e.actor_name, anon: !e.actor_email, createdAt: e.created_at,
         };
       }),
@@ -3029,7 +3085,7 @@ async function handleResolveReports(stationId: string, request: Request, env: En
   if (!env.DB) return apiError('Base de datos no configurada', 503);
   const station = await getStation(env.DB, stationId);
   if (!station) return apiError('Estación no encontrada', 404);
-  const body = await request.json().catch(() => ({})) as { status?: unknown; note?: unknown };
+  const body = await request.json().catch(() => ({})) as { status?: unknown; note?: unknown; out?: unknown; plugs?: unknown };
   const status = typeof body.status === 'string' && body.status ? body.status : null;
   if (status && !STATION_STATUSES.includes(status)) return apiError('Estado no válido');
   const rawNote = typeof body.note === 'string' ? body.note.trim().replace(/\s+/g, ' ') : '';
@@ -3037,14 +3093,29 @@ async function handleResolveReports(stationId: string, request: Request, env: En
   const note = !status || status === 'active' ? null : (rawNote || null);
   const open = station.open_reports ?? 0;
 
+  // Conectores en falla: posiciones en `out`; `plugs` son los tipos que veía
+  // el panel, para no marcar el equivocado si la lista cambió.
+  let plugs = readConnectors(station.connectors);
+  if (Array.isArray(body.out)) {
+    const seen = Array.isArray(body.plugs) ? body.plugs : [];
+    if (plugs.length !== seen.length || plugs.some((c, i) => c.type !== seen[i])) {
+      return apiError('Los conectores de esta estación cambiaron. Recarga la página e intenta de nuevo', 409);
+    }
+    const out = new Set(body.out.map(Number));
+    if ([...out].some((i) => !Number.isInteger(i) || i < 0 || i >= plugs.length)) return apiError('Conector no válido');
+    plugs = withoutFaults(plugs).map((c, i) => (out.has(i) ? { ...c, out: true } : c));
+  }
+  plugs = faultsForStatus(plugs, status ?? station.status);
+  const outLabels = connectorLabels(plugs).filter((_, i) => plugs[i].out);
+
   const stmts: D1PreparedStatement[] = [];
   if (status) {
     stmts.push(
       env.DB.prepare(
-        `UPDATE stations SET status = ?, status_note = ?, status_source = 'admin',
+        `UPDATE stations SET status = ?, status_note = ?, status_source = 'admin', connectors = ?,
            status_updated_at = datetime('now') WHERE id = ?`
-      ).bind(status, note, stationId),
-      eventStmt(env.DB, stationId, 'status_changed', admin, { from: station.status, to: status, note, by: 'admin', via: 'reports' }),
+      ).bind(status, note, JSON.stringify(plugs), stationId),
+      eventStmt(env.DB, stationId, 'status_changed', admin, { from: station.status, to: status, note, by: 'admin', via: 'reports', ...(outLabels.length ? { out: outLabels } : {}) }),
     );
   }
   // Solo cuenta como "confirmada" si el admin comprobó que funciona: una
@@ -3082,6 +3153,8 @@ interface HistoryItem {
   from?: string | null;
   to?: string;
   note?: string | null;
+  connector?: string | null;
+  out?: string[];
 }
 
 const HISTORY_EVENTS_SQL = `(e.event_type IN ('reported_issue', 'report_detail', 'report_visibility', 'report_resolved', 'status_changed', 'followup', 'confirmed_ok')
@@ -3098,7 +3171,7 @@ function buildHistory(rows: HistoryRow[]): HistoryItem[] {
     const base = { id: e.id, createdAt: e.created_at, who: e.actor_name ?? e.actor_email, role: e.actor_role };
     const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
     if (e.event_type === 'reported_issue') {
-      const item: HistoryItem = { ...base, type: 'report', kind: text(p.kind) ?? 'broken', comment: text(p.comment), hidden: false };
+      const item: HistoryItem = { ...base, type: 'report', kind: text(p.kind) ?? 'broken', connector: text(p.connector), comment: text(p.comment), hidden: false };
       reports.set(e.id, item);
       items.push(item);
     } else if (e.event_type === 'report_detail') {
@@ -3108,7 +3181,7 @@ function buildHistory(rows: HistoryRow[]): HistoryItem[] {
       const r = reports.get(Number(p.report_id));
       if (r) r.hidden = p.hidden === true;
     } else if (e.event_type === 'status_changed') {
-      items.push({ ...base, type: 'status', from: text(p.from), to: text(p.to) ?? '', note: text(p.note) });
+      items.push({ ...base, type: 'status', from: text(p.from), to: text(p.to) ?? '', note: text(p.note), ...(Array.isArray(p.out) ? { out: p.out.map(String) } : {}) });
     } else if (e.event_type === 'updated' || e.event_type === 'proposal_approved') {
       const d = (Array.isArray(p.changes) ? p.changes : []).find((c: { field?: string }) => c?.field === 'status') as { old?: unknown; new?: unknown } | undefined;
       if (d) items.push({ ...base, type: 'status', from: text(d.old), to: text(d.new) ?? '', note: null });
@@ -3150,7 +3223,7 @@ async function handlePublicStationReports(stationId: string, env: Env): Promise<
   return json(items.slice(start)
     .filter((i) => i.type === 'report' && !i.hidden && Date.parse(i.createdAt.replace(' ', 'T') + 'Z') >= minDate)
     .reverse().slice(0, 10)
-    .map((i) => ({ id: i.id, kind: i.kind, comment: i.comment ? redactContact(i.comment) : null, createdAt: i.createdAt })));
+    .map((i) => ({ id: i.id, kind: i.kind, connector: i.connector, comment: i.comment ? redactContact(i.comment) : null, createdAt: i.createdAt })));
 }
 
 // Admin: estaciones en falla + todas las que alguna vez tuvieron un reporte,
@@ -3161,11 +3234,11 @@ async function handleReportsHistory(request: Request, env: Env): Promise<Respons
   if (!env.DB) return apiError('Base de datos no configurada', 503);
   const [{ results: sts }, { results: evs }] = await Promise.all([
     env.DB.prepare(
-      `SELECT id, name, type, access, zone, address, network, status, status_note, status_updated_at, open_reports
+      `SELECT id, name, type, access, zone, address, network, status, status_note, status_updated_at, open_reports, connectors
          FROM stations WHERE approval_status = 'active'`
     ).all<{
       id: string; name: string; type: string; access: string; zone: string | null; address: string | null; network: string | null;
-      status: string; status_note: string | null; status_updated_at: string | null; open_reports: number;
+      status: string; status_note: string | null; status_updated_at: string | null; open_reports: number; connectors: string;
     }>(),
     env.DB.prepare(
       `SELECT e.id, e.station_id, e.event_type, e.actor_email, u.name AS actor_name, e.actor_role, e.payload, e.created_at
@@ -3188,7 +3261,7 @@ async function handleReportsHistory(request: Request, env: Env): Promise<Respons
     }
     return {
       id: s.id, name: s.name, type: s.type, access: s.access, zone: s.zone || '', address: s.address || '', network: s.network || '',
-      status: s.status, statusNote: s.status_note, faultSince, openReports: s.open_reports, items: items.reverse(),
+      status: s.status, statusNote: s.status_note, faultSince, openReports: s.open_reports, connectors: readConnectors(s.connectors), items: items.reverse(),
     };
   }).filter((s) => s.status !== 'active' || s.items.some((i) => i.type !== 'confirmed'));
   const last = (s: { items: HistoryItem[] }) => s.items[0]?.id ?? 0;
@@ -3344,11 +3417,13 @@ async function handleSetStationStatus(stationId: string, request: Request, env: 
   const note = status === 'active' ? null : (rawNote || null);
   const source = isAdmin && !isOwner(station, user.email) ? 'admin' : 'owner';
 
+  const plugs = faultsForStatus(readConnectors(station.connectors), status);
+
   await env.DB.batch([
     env.DB.prepare(
-      `UPDATE stations SET status = ?, status_note = ?, status_source = ?,
+      `UPDATE stations SET status = ?, status_note = ?, status_source = ?, connectors = ?,
          status_updated_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
-    ).bind(status, note, source, stationId),
+    ).bind(status, note, source, JSON.stringify(plugs), stationId),
     eventStmt(env.DB, stationId, 'status_changed', user, { from: station.status, to: status, note, by: source }),
   ]);
   invalidateStationsCache();

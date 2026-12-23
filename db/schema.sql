@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS stations (
   status TEXT NOT NULL DEFAULT 'active',       -- active | maintenance | offline | closed
   network TEXT,
   access TEXT NOT NULL DEFAULT 'public',       -- public | semi-public | private
-  connectors TEXT NOT NULL DEFAULT '[]',       -- JSON: [{type, power_kw, level}]
+  connectors TEXT NOT NULL DEFAULT '[]',       -- JSON: [{type, power_kw, level, out?}] out=true: conector en falla
   adapters TEXT,                               -- JSON: ["CCS2"] conectores de auto que cargan con adaptador prestado; NULL = ninguno
   notes TEXT,                                  -- notas para usuarios (visibles para todos)
   verification_log TEXT,                       -- historial "[Verificado por: correo, fecha] · ..." (solo admin)

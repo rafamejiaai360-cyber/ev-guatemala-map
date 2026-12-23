@@ -7,6 +7,7 @@ import { getAllRatings } from '../utils/reviewsApi';
 import { vehicles as baseVehicles } from '../data/vehicles';
 import type { IdentityStatus } from '../utils/identityApi';
 import { chargeVia } from '../utils/compat';
+import { workingConnectors } from '../utils/connectors';
 import type { TripPlan, TripRoute } from '../utils/tripPlanner';
 
 // Cuenta con sesión. identityStatus: verificación de identidad (DPI + placa),
@@ -330,7 +331,7 @@ function computeFiltered(
     if (filters.status !== 'all' && s.status !== filters.status) return false;
     if (filters.stationType !== 'all' && stationKind(s) !== filters.stationType) return false;
     if (filters.level !== 'all') {
-      if (!s.connectors.some((c) => c.level === filters.level)) return false;
+      if (!workingConnectors(s).some((c) => c.level === filters.level)) return false;
     }
     if (vehicleFilterActive(filters, selectedVehicle)) {
       // Cuentan el conector del auto, el adaptador que presta la estación y los
@@ -341,7 +342,7 @@ function computeFiltered(
     // Sin filtro por auto (apagado, sin auto, o ficha sin conectores
     // confirmados): filtro manual por tipo de conector. Un adaptador prestado
     // por la estación cuenta como conector disponible.
-    const stationTypes = [...s.connectors.map((c) => c.type), ...(s.adapters ?? [])];
+    const stationTypes = [...workingConnectors(s).map((c) => c.type), ...(s.adapters ?? [])];
     if (filters.connectorTypes.length > 0) {
       if (!filters.connectorTypes.some((t) => stationTypes.includes(t))) return false;
     }

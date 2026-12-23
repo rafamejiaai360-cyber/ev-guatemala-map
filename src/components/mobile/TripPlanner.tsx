@@ -5,6 +5,7 @@ import { expectedPctAt, locateOnRoute, nextTarget, routeKm } from '../../utils/t
 import { useStore } from '../../store/useStore';
 import type { ChargerStation } from '../../types';
 import { formatDuration, planTrip, stationsNear, type TripPlan, type TripRoute } from '../../utils/tripPlanner';
+import { workingConnectors } from '../../utils/connectors';
 import { fetchTripRoute, needsStopRoute, planOnStopRoute, stopKey } from '../../utils/tripRoute';
 import { Icon, connectorName, formatKw, stationType, TYPE_COLOR, TYPE_LABEL } from './shared';
 
@@ -539,7 +540,7 @@ function TripResult({ plan, route, origin, to, nearEnd, onOpenStation, actions, 
                   <i style={{ background: TYPE_COLOR[t] }} />
                   <span>
                     <b>{s.name}</b>
-                    <small>{s.connectors.map((c) => (c.power_kw > 0 ? `${connectorName(c.type)} ${formatKw(c.power_kw)}` : connectorName(c.type))).join(' · ')} · a {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`}</small>
+                    <small>{workingConnectors(s).map((c) => (c.power_kw > 0 ? `${connectorName(c.type)} ${formatKw(c.power_kw)}` : connectorName(c.type))).join(' · ')} · a {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`}</small>
                     {via === null
                       ? <em className="no">No es compatible con tu auto</em>
                       : via === 'unknown' ? null

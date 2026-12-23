@@ -1,6 +1,7 @@
 import type { ChargerStation, Connector } from '../../types';
 import { haversineKm, formatDistance } from '../../utils/geo';
 import { stationKind } from '../../utils/stationKind';
+import { workingConnectors } from '../../utils/connectors';
 
 export const STATUS_LABEL: Record<string, string> = {
   active: 'Activa',
@@ -37,6 +38,15 @@ export function stationType(s: ChargerStation) {
 export function connectorName(type: string) {
   return CONNECTOR_NAME[type] ?? type;
 }
+/** Nombres para distinguir cada conector: si hay repetidos, "J1772 (1)" y
+ *  "J1772 (2)". Mismo formato que connectorLabels() en el Worker. */
+export function connectorLabels(list: { type: string }[]): string[] {
+  return list.map((c, i) => {
+    const name = connectorName(c.type);
+    if (list.filter((x) => x.type === c.type).length < 2) return name;
+    return `${name} (${list.slice(0, i + 1).filter((x) => x.type === c.type).length})`;
+  });
+}
 export function levelName(c: Connector) {
   return LEVEL_NAME[c.level] ?? c.level;
 }
@@ -44,10 +54,10 @@ export function formatKw(kw: number) {
   return `${String(kw).replace('.', ',')} kW`;
 }
 export function maxKw(s: ChargerStation) {
-  return s.connectors.reduce((m, c) => Math.max(m, c.power_kw || 0), 0);
+  return workingConnectors(s).reduce((m, c) => Math.max(m, c.power_kw || 0), 0);
 }
 export function connectorTypes(s: ChargerStation) {
-  return Array.from(new Set(s.connectors.map((c) => connectorName(c.type))));
+  return Array.from(new Set(workingConnectors(s).map((c) => connectorName(c.type))));
 }
 export function distanceKm(s: ChargerStation, loc: { lat: number; lng: number } | null) {
   return loc ? haversineKm(loc.lat, loc.lng, s.lat, s.lng) : null;
