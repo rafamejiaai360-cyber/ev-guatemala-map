@@ -11,6 +11,8 @@ export interface Connector {
   type: ConnectorType;
   power_kw: number;
   level: ChargerLevel;
+  /** En falla mientras otros conectores de la estación sí funcionan (dic 2026). */
+  out?: boolean;
 }
 
 export type VerificationStatus = 'pending' | 'verified' | 'error';

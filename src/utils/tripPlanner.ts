@@ -1,6 +1,7 @@
 import type { ChargerStation, ConnectorType, Vehicle } from '../types';
 import { haversineKm } from './geo';
 import { chargeVia, type ChargeVia } from './compat';
+import { workingConnectors } from './connectors';
 import { stationKind } from './stationKind';
 
 // Planificador de viaje eléctrico (dic 2026). Toda la lógica es local: recibe
@@ -186,7 +187,7 @@ function avgPower(kw: number, dc: boolean) {
 /** Potencia que el auto puede usar en la estación y si es carga rápida. */
 function usablePower(s: ChargerStation, vehicle: Vehicle | null, myAdapters: ConnectorType[], via: ChargeVia) {
   const car = vehicle?.compatible_connectors ?? [];
-  const usable = s.connectors.filter((c) => {
+  const usable = workingConnectors(s).filter((c) => {
     if (via === 'unknown' || via === 'station-adapter') return true;
     if (via === 'native') return car.includes(c.type);
     if (via === 'my-adapter') return myAdapters.includes(c.type);

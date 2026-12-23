@@ -83,7 +83,9 @@ export default function EditStationModal({ station, onClose, onSaved }: Props) {
     if (status !== station.status) payload.status = status;
     if (lat !== station.lat) payload.lat = lat;
     if (lng !== station.lng) payload.lng = lng;
-    if (JSON.stringify(newConnectors) !== JSON.stringify(station.connectors)) payload.connectors = newConnectors;
+    // La marca de falla (`out`) no se edita aquí; el Worker la conserva.
+    const oldConnectors = station.connectors.map((c) => { const plain = { ...c }; delete plain.out; return plain; });
+    if (JSON.stringify(newConnectors) !== JSON.stringify(oldConnectors)) payload.connectors = newConnectors;
     const newAdapters = cleanAdapters(adapters, connectors.map(c => c.type));
     if ([...newAdapters].sort().join() !== [...(station.adapters ?? [])].sort().join()) payload.adapters = newAdapters;
     if (notes.trim() !== (station.notes ?? '').trim()) payload.notes = notes.trim();

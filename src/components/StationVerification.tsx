@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../store/useStore';
 import type { ChargerStation } from '../types';
+import { connectorLabels } from './mobile/shared';
 
 interface Props {
   station: ChargerStation;
@@ -39,7 +40,7 @@ function confirmedLabel(station: ChargerStation): string | null {
   return `✓ Confirmada ${timeAgo(station.lastConfirmedAt)}${count}`;
 }
 
-interface PublicReport { id: number; kind: string; comment: string | null; createdAt: string }
+interface PublicReport { id: number; kind: string; connector?: string | null; comment: string | null; createdAt: string }
 
 // Lo que otros conductores reportaron sobre la falla actual (dic 2026, a
 // pedido de Rafa): tipo, comentario y fecha, nunca quién lo escribió.
@@ -63,7 +64,7 @@ function DriverReports({ station, refresh }: Props & { refresh: boolean }) {
       <ul>
         {rows.map((r) => (
           <li key={r.id}>
-            <span>{OPTIONS.find((o) => o.kind === r.kind)?.label ?? r.kind}<small>{timeAgo(r.createdAt)}</small></span>
+            <span>{OPTIONS.find((o) => o.kind === r.kind)?.label ?? r.kind}{r.connector ? ` · ${r.connector}` : ''}<small>{timeAgo(r.createdAt)}</small></span>
             {r.comment && <q>{r.comment}</q>}
           </li>
         ))}
@@ -75,6 +76,8 @@ function DriverReports({ station, refresh }: Props & { refresh: boolean }) {
 export default function StationVerification({ station }: Props) {
   const { authToken, currentUser, loadDynamicStations } = useStore();
   const [sending, setSending] = useState<string | null>(null);
+  // Con varios conectores, antes de enviar se pregunta cuál falló (dic 2026)
+  const [asking, setAsking] = useState<string | null>(null);
   const [sent, setSent] = useState<{ kind: string; reportId: number; token: string } | null>(null);
   const [detail, setDetail] = useState('');
   const [detailSent, setDetailSent] = useState(false);
@@ -85,14 +88,17 @@ export default function StationVerification({ station }: Props) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
-  async function report(kind: string) {
+  const asksConnector = (kind: string) => station.connectors.length > 1 && (kind === 'broken' || kind === 'partial');
+
+  async function report(kind: string, connector?: number | 'all') {
     setSending(kind); setErrorMsg(null);
     try {
       const res = await fetch(`/api/stations/${encodeURIComponent(station.id)}/report`, {
-        method: 'POST', headers, body: JSON.stringify({ kind }),
+        method: 'POST', headers, body: JSON.stringify({ kind, ...(connector !== undefined ? { connector } : {}) }),
       });
       const data = await res.json().catch(() => ({})) as { error?: string; reportId?: number; token?: string };
       if (!res.ok) throw new Error(data.error ?? `Error ${res.status}`);
+      setAsking(null);
       setSent({ kind, reportId: data.reportId!, token: data.token! });
       void loadDynamicStations();
     } catch (e) {
@@ -173,16 +179,29 @@ export default function StationVerification({ station }: Props) {
 
       <DriverReports key={station.id} station={station} refresh={detailSent} />
 
-      <p className="m-report-q">¿Cómo encontraste el punto de carga?</p>
+      <p className="m-report-q">{asking && !sent ? '¿Cuál conector falló?' : '¿Cómo encontraste el punto de carga?'}</p>
 
-      {!sent ? (
+      {asking && !sent ? (
+        <>
+          <div className="m-report-opts plugs">
+            {connectorLabels(station.connectors).map((label, i) => (
+              <button key={i} type="button" disabled={sending !== null} onClick={() => report(asking, i)}>{label}</button>
+            ))}
+            <button type="button" disabled={sending !== null} onClick={() => report(asking, 'all')}>Todos</button>
+            <button type="button" disabled={sending !== null} onClick={() => report(asking)}>No sé</button>
+          </div>
+          <button type="button" className="m-report-back" disabled={sending !== null} onClick={() => { setAsking(null); setErrorMsg(null); }}>
+            {sending ? 'Enviando…' : '‹ Volver'}
+          </button>
+        </>
+      ) : !sent ? (
         <div className="m-report-opts">
           {OPTIONS.map((o) => (
             <button
               key={o.kind}
               type="button"
               disabled={sending !== null}
-              onClick={() => report(o.kind)}
+              onClick={() => { if (asksConnector(o.kind)) { setErrorMsg(null); setAsking(o.kind); } else void report(o.kind); }}
             >
               {sending === o.kind ? 'Enviando…' : o.label}
             </button>

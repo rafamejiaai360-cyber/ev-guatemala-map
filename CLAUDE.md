@@ -823,6 +823,27 @@ conductores no veían el comentario.
   y la ficha no muestra "Confirmada" si no está activa o parcial.
 - Sin migración. No hay teléfono de contacto por estación en la base.
 
+**Falla por conector (22 dic 2026, rama `historial-fallas`, pendiente de visto
+bueno de Rafa)**: caso Interplaza Escuintla — un conector dañado y el otro bueno.
+- **Dato**: `out: true` dentro del conector en `stations.connectors` (sin
+  migración). Solo lo pone el admin; altas y ediciones no pueden (el Worker lo
+  quita con `withoutFaults`) y una edición de conectores conserva las marcas
+  (`keepFaults`). Poner la estación Activa las borra (`faultsForStatus`).
+- **Conductor**: con 2+ conectores, "No funciona"/"Funciona a medias" pregunta
+  "¿Cuál conector falló?" (cada uno / Todos / No sé). El evento
+  `reported_issue` guarda `connector` (nombre ya legible). Sigue sin cambiar la
+  estación. La ficha marca cada conector "Funciona" / "En falla".
+- **Admin**: botones por conector en Reportes ("Sin revisar" y "Cambiar
+  estado"; `ConnectorFaults.tsx`, `useConnectorStatus.ts`) que proponen el
+  estado: uno → Funciona parcialmente, todos → Fuera de servicio, ninguno →
+  Activa. `reports/resolve` acepta `out` (posiciones) y `plugs` (tipos, 409 si
+  la lista cambió). El historial guarda `out` en `status_changed`.
+- **Compatibilidad**: `workingConnectors()` (`utils/connectors.ts`) lo usan
+  `chargeVia`, filtros, planificador y tarjetas. Si todos o ninguno están
+  marcados, devuelve todos: ahí manda el estado de la estación. Límite: el
+  adaptador que presta la estación cuenta mientras algún conector funcione (no
+  se sabe a cuál va conectado).
+
 **Aviso a Telegram de reseñas y fotos (25 oct 2026, rama
 `avisos-resenas-fotos`, publicado directo en prod el 25 oct 2026 sin pasar
 por staging, a pedido explícito de Rafa — staging no tiene Telegram)**: `handlePostReview` y

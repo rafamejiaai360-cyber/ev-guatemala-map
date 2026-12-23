@@ -10,11 +10,12 @@ import StationReviews from '../StationReviews';
 import StationVerification from '../StationVerification';
 import {
   ACCESS_LABEL, Icon, STATUS_LABEL, TYPE_COLOR, TYPE_LABEL, TYPE_SOFT,
-  connectorName, distanceKm, distanceLabel, formatKw, googleMapsUrl, levelName, stationType, wazeUrl,
+  connectorLabels, connectorName, distanceKm, distanceLabel, formatKw, googleMapsUrl, levelName, stationType, wazeUrl,
 } from './shared';
 import { timeAgo } from './ownerStatus';
 import { formatPrice } from '../../utils/price';
 import { chargeVia, myAdapterPlugs } from '../../utils/compat';
+import { brokenConnectors } from '../../utils/connectors';
 
 interface Props {
   station: ChargerStation;
@@ -52,6 +53,12 @@ export default function StationScreen({ station, backLabel, onBack, onShowOnMap 
   const carNeedsAdapter = via === 'station-adapter';
   // Solo carga aquí con el adaptador propio del conductor ("Mis adaptadores").
   const ownAdapterPlugs = via === 'my-adapter' ? myAdapterPlugs(station, myAdapters) : [];
+
+  // Falla por conector (dic 2026): unos funcionan y otros no.
+  const plugLabels = connectorLabels(station.connectors);
+  const broken = brokenConnectors(station);
+  const carPlugBroken = via === null && broken.some((c) =>
+    selectedVehicle?.compatible_connectors?.includes(c.type) || myAdapters.includes(c.type));
 
   // Compartir (oct 2026): enlace /?estacion=<id>, que abre el mapa en esta
   // estación. En el celular abre el menú de compartir del teléfono (WhatsApp,
@@ -200,12 +207,21 @@ export default function StationScreen({ station, backLabel, onBack, onShowOnMap 
           {station.connectors.map((c, i) => (
             <div className="m-conn" key={i}>
               <div>
-                <b>{connectorName(c.type)}</b>
+                <b>{plugLabels[i]}</b>
                 <small>{c.power_kw ? `${formatKw(c.power_kw)} · ` : ''}{levelName(c)}</small>
               </div>
-              <span className={`m-pill ${station.status}`}>{STATUS_LABEL[station.status]}</span>
+              {broken.includes(c)
+                ? <span className="m-pill offline">En falla</span>
+                : broken.length > 0 && station.status === 'partial'
+                  ? <span className="m-pill active">Funciona</span>
+                  : <span className={`m-pill ${station.status}`}>{STATUS_LABEL[station.status]}</span>}
             </div>
           ))}
+          {carPlugBroken && (
+            <p className="m-note" style={{ margin: '10px 0 0' }}>
+              Por ahora tu {selectedVehicle!.brand} {selectedVehicle!.model} no puede cargar aquí: el conector que usas está en falla.
+            </p>
+          )}
           {ownAdapterPlugs.length > 0 && (
             <div className="m-conn m-adapter">
               <div>

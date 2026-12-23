@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../../store/useStore';
-import type { ChargerStatus } from '../../types';
+import type { ChargerStatus, Connector } from '../../types';
 import { stationKind } from '../../utils/stationKind';
 import { ADMIN_STATUS_OPTIONS } from '../../utils/stationStatus';
 import FaultHistory from './FaultHistory';
+import ConnectorFaults from './ConnectorFaults';
+import { useConnectorStatus } from './useConnectorStatus';
 import { KIND_LABEL, fmt, sqlDate } from './reportFormat';
 
 // Pestaña "Reportes" del panel (oct 2026, a pedido de Rafa): lo que los
@@ -15,6 +17,7 @@ import { KIND_LABEL, fmt, sqlDate } from './reportFormat';
 interface Report {
   id: number;
   kind: string;
+  connector?: string | null;
   comment: string | null;
   email: string | null;
   name: string | null;
@@ -32,6 +35,7 @@ interface StationReports {
   statusUpdatedAt: string | null;
   statusSource: string | null;
   lastConfirmedAt: string | null;
+  connectors: Connector[];
   reports: Report[];
 }
 
@@ -90,11 +94,11 @@ function OpenReports() {
     return () => { alive = false; };
   }, [authToken]);
 
-  async function resolve(s: StationReports, status: ChargerStatus, note: string) {
+  async function resolve(s: StationReports, status: ChargerStatus, note: string, faults: object) {
     const res = await fetch(`/api/stations/${encodeURIComponent(s.id)}/reports/resolve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify({ status, note }),
+      body: JSON.stringify({ status, note, ...faults }),
     });
     const data = await res.json().catch(() => ({})) as { error?: string };
     if (!res.ok) throw new Error(data.error ?? `Error ${res.status}`);
@@ -124,9 +128,9 @@ function OpenReports() {
 
 function StationReportCard({ s, onResolve }: {
   s: StationReports;
-  onResolve: (s: StationReports, status: ChargerStatus, note: string) => Promise<void>;
+  onResolve: (s: StationReports, status: ChargerStatus, note: string, faults: object) => Promise<void>;
 }) {
-  const [status, setStatus] = useState<ChargerStatus>(s.status);
+  const { status, setStatus, out, setOut, faults } = useConnectorStatus(s.status, s.connectors);
   const [note, setNote] = useState(s.statusNote ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -135,7 +139,7 @@ function StationReportCard({ s, onResolve }: {
 
   async function submit() {
     setBusy(true); setErr(null);
-    try { await onResolve(s, status, status === 'active' ? '' : note); }
+    try { await onResolve(s, status, status === 'active' ? '' : note, faults); }
     catch (e) { setErr(e instanceof Error ? e.message : 'No se pudo guardar'); setBusy(false); }
   }
 
@@ -167,7 +171,7 @@ function StationReportCard({ s, onResolve }: {
         {s.reports.map((r) => (
           <li key={r.id} className="px-3 py-2 text-xs">
             <div className="flex flex-wrap justify-between gap-x-3">
-              <span className="font-medium text-gray-800">{KIND_LABEL[r.kind]?.label ?? r.kind}</span>
+              <span className="font-medium text-gray-800">{KIND_LABEL[r.kind]?.label ?? r.kind}{r.connector ? ` · ${r.connector}` : ''}</span>
               <span className="text-gray-400">{fmt(r.createdAt)}</span>
             </div>
             <div className="text-gray-500">
@@ -177,6 +181,8 @@ function StationReportCard({ s, onResolve }: {
           </li>
         ))}
       </ul>
+
+      <ConnectorFaults connectors={s.connectors} out={out} onChange={setOut} />
 
       <div className="grid gap-2 sm:grid-cols-[220px_1fr]">
         <div>

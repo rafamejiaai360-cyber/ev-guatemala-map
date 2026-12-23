@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../../store/useStore';
-import type { ChargerStatus } from '../../types';
+import type { ChargerStatus, Connector } from '../../types';
 import { ADMIN_STATUS_OPTIONS } from '../../utils/stationStatus';
+import ConnectorFaults from './ConnectorFaults';
+import { useConnectorStatus } from './useConnectorStatus';
+import { connectorLabels } from '../mobile/shared';
 import { KIND_LABEL, fmt, sqlDate } from './reportFormat';
 
 // "En falla" e "Historial" de la pestaña Reportes (dic 2026, a pedido de
@@ -16,6 +19,8 @@ interface Item {
   who: string | null;
   role: string | null;
   kind?: string;
+  connector?: string | null;
+  out?: string[];
   comment?: string | null;
   hidden?: boolean;
   from?: string | null;
@@ -33,6 +38,7 @@ interface StationHistory {
   statusNote: string | null;
   faultSince: string | null;
   openReports: number;
+  connectors: Connector[];
   items: Item[];
 }
 
@@ -115,12 +121,13 @@ function HistoryCard({ s, save }: {
   const [all, setAll] = useState(false);
   const [form, setForm] = useState<'call' | 'status' | null>(null);
   const [callNote, setCallNote] = useState('');
-  const [status, setStatus] = useState<ChargerStatus>(s.status);
+  const { status, setStatus, out, setOut, reset, faults } = useConnectorStatus(s.status, s.connectors);
   const [note, setNote] = useState(s.statusNote ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const url = `/api/stations/${encodeURIComponent(s.id)}`;
   const inFault = s.status !== 'active';
+  const broken = inFault ? connectorLabels(s.connectors).filter((_, i) => s.connectors[i].out) : [];
   const lastReport = inFault ? s.items.find((i) => i.type === 'report') : undefined;
   const items = all ? s.items : s.items.slice(0, PREVIEW);
 
@@ -131,7 +138,7 @@ function HistoryCard({ s, save }: {
     finally { setBusy(false); }
   }
   function openStatus() {
-    setStatus(s.status); setNote(s.statusNote ?? '');
+    reset(); setNote(s.statusNote ?? '');
     setForm(form === 'status' ? null : 'status');
   }
 
@@ -148,10 +155,11 @@ function HistoryCard({ s, save }: {
           {inFault && s.faultSince && (
             <div className="text-xs text-gray-500 mt-1">En falla {daysDown(s.faultSince)} ({fmt(s.faultSince)})</div>
           )}
+          {broken.length > 0 && <div className="text-xs font-medium text-red-600">Conector en falla: {broken.join(', ')}</div>}
           {inFault && s.statusNote && <div className="text-xs text-gray-500">Nota para usuarios: “{s.statusNote}”</div>}
           {lastReport && (
             <div className="text-xs text-gray-700 mt-1 break-words">
-              Último reporte: {KIND_LABEL[lastReport.kind ?? '']?.label ?? lastReport.kind}{lastReport.comment ? ` “${lastReport.comment}”` : ''}
+              Último reporte: {KIND_LABEL[lastReport.kind ?? '']?.label ?? lastReport.kind}{lastReport.connector ? ` · ${lastReport.connector}` : ''}{lastReport.comment ? ` “${lastReport.comment}”` : ''}
             </div>
           )}
           {s.openReports > 0 && <div className="text-xs text-red-600">{s.openReports} sin revisar</div>}
@@ -189,6 +197,7 @@ function HistoryCard({ s, save }: {
       )}
       {form === 'status' && (
         <div className="space-y-2">
+          <ConnectorFaults connectors={s.connectors} out={out} onChange={setOut} />
           <label htmlFor={`fh-status-${s.id}`} className="block text-xs font-medium text-gray-700">Nuevo estado</label>
           <select id={`fh-status-${s.id}`} value={status} onChange={(e) => setStatus(e.target.value as ChargerStatus)} className={field}>
             {ADMIN_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -201,7 +210,7 @@ function HistoryCard({ s, save }: {
           )}
           {s.openReports > 0 && <p className="text-xs text-amber-700">Al guardar, los reportes sin revisar de esta estación quedan como revisados.</p>}
           <button type="button" disabled={busy} className={primary}
-            onClick={() => run(`${url}/reports/resolve`, { status, note: status === 'active' ? '' : note }, true)}>
+            onClick={() => run(`${url}/reports/resolve`, { status, note: status === 'active' ? '' : note, ...faults }, true)}>
             {busy ? 'Guardando…' : 'Guardar estado'}
           </button>
         </div>
@@ -219,7 +228,7 @@ function HistoryCard({ s, save }: {
 
 function TimelineRow({ i, busy, residential, onToggle }: { i: Item; busy: boolean; residential: boolean; onToggle: () => void }) {
   const title =
-    i.type === 'report' ? `Reporte: ${KIND_LABEL[i.kind ?? '']?.label ?? i.kind}`
+    i.type === 'report' ? `Reporte: ${KIND_LABEL[i.kind ?? '']?.label ?? i.kind}${i.connector ? ` · ${i.connector}` : ''}`
     : i.type === 'status' ? (i.from === i.to ? `Sigue: ${statusLabel(i.to)}` : `Estado: ${i.from ? `${statusLabel(i.from)} → ` : ''}${statusLabel(i.to)}`)
     : i.type === 'resolved' ? 'Reportes revisados'
     : i.type === 'followup' ? '📞 Seguimiento'
@@ -233,6 +242,7 @@ function TimelineRow({ i, busy, residential, onToggle }: { i: Item; busy: boolea
         <span className="text-gray-400">{fmt(i.createdAt)}</span>
       </div>
       <div className="text-gray-500">{i.who ?? (i.role === 'anonymous' ? 'Visitante sin cuenta' : 'Sistema')}</div>
+      {!!i.out?.length && <div className="text-red-600 mt-0.5">En falla: {i.out.join(', ')}</div>}
       {text && <div className="text-gray-700 mt-0.5 break-words">“{text}”</div>}
       {i.type === 'report' && !residential && (
         <button type="button" disabled={busy} onClick={onToggle} className="text-gray-500 underline mt-1 disabled:opacity-50">
