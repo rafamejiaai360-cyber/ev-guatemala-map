@@ -3131,7 +3131,7 @@ async function handleResolveReports(stationId: string, request: Request, env: En
   await env.DB.batch(stmts);
   invalidateStationsCache();
   ctx.waitUntil(syncStationToNotion(env, stationId));
-  return json({ ok: true, status: status ?? station.status, statusNote: note });
+  return json({ ok: true, status: status ?? station.status, statusNote: note, connectors: plugs });
 }
 
 // ─── Historial de fallas (dic 2026) ──────────────────────────────────────────
@@ -3819,7 +3819,13 @@ export default {
     }
 
     if (url.pathname.startsWith('/api/')) {
-      const path = url.pathname.slice(5); // strip '/api/'
+      let path = url.pathname.slice(5); // strip '/api/'
+      // El navegador codifica las letras especiales de la dirección ("ñ" →
+      // "%C3%B1"). Sin convertirlas de vuelta, una estación con ñ en su id
+      // (esc-autodromo-cofiño) daba "Estación no encontrada" (27 dic 2026).
+      if (path.startsWith('stations/')) {
+        try { path = decodeURIComponent(path); } catch { /* dirección mal formada: tal cual */ }
+      }
 
       // Salud real (para monitoreo externo): confirma que D1 responde, no
       // solo que el Worker está vivo — un check contra "/" pasaría aunque

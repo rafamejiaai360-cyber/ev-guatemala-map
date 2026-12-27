@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { chargerStations } from '../data/chargers';
 import { fetchGTStations, findClosestLocal, ocmToLocalStatus, ocmConnTypeName } from '../utils/ocm';
-import type { ChargerStation, ChargerStatus, ConnectorType, ChargerLevel, Vehicle, RatingInfo, StationType, StationKind, MyStation } from '../types';
+import type { ChargerStation, ChargerStatus, Connector, ConnectorType, ChargerLevel, Vehicle, RatingInfo, StationType, StationKind, MyStation } from '../types';
 import { stationKind } from '../utils/stationKind';
 import { getAllRatings } from '../utils/reviewsApi';
 import { vehicles as baseVehicles } from '../data/vehicles';
@@ -317,6 +317,8 @@ interface AppState {
   myStations: MyStation[] | null;
   loadMyStations: () => Promise<void>;
   publishStationStatus: (id: string, status: ChargerStatus, note?: string) => Promise<void>;
+  /** Admin: estado + nota + conectores en falla; deja revisados los reportes. */
+  reviewStationStatus: (id: string, status: ChargerStatus, note: string, faults: object) => Promise<void>;
 }
 
 function computeFiltered(
@@ -413,6 +415,34 @@ function loadHeadingUp(): boolean {
 
 function markNoCountDevice() {
   try { localStorage.setItem('ev_no_count', '1'); } catch { /* sin almacenamiento: no pasa nada */ }
+}
+
+function sqlNow(): string {
+  return new Date().toISOString().slice(0, 19).replace('T', ' ');
+}
+
+// Un estado recién guardado se refleja de inmediato en este dispositivo (la
+// lista del servidor puede tardar hasta un minuto por su caché). Un estado
+// viejo guardado solo en este navegador ya no debe taparlo.
+function showStatusNow(id: string, patch: Partial<ChargerStation> & { status: ChargerStatus; statusUpdatedAt: string }) {
+  const st = useStore.getState();
+  const overrides = { ...st.statusOverrides };
+  delete overrides[id];
+  saveOverrides(overrides);
+  const base = st.stations.find((x) => x.id === id);
+  const dynamic = st.dynamicStations.some((d) => d.id === id)
+    ? st.dynamicStations.map((d) => (d.id === id ? { ...d, ...patch } : d))
+    : base ? [...st.dynamicStations, { ...base, ...patch }] : st.dynamicStations;
+  const stations = buildAllStations(overrides, st.customStations, dynamic, st.dynamicLoaded);
+  useStore.setState({
+    statusOverrides: overrides,
+    dynamicStations: dynamic,
+    stations,
+    filteredStations: computeFiltered(stations, st.filters, st.selectedVehicle, st.myAdapters),
+    myStations: st.myStations?.map((m) => (m.id === id
+      ? { ...m, status: patch.status, statusNote: patch.statusNote ?? null, statusUpdatedAt: patch.statusUpdatedAt, statusByOwner: !!patch.statusByOwner }
+      : m)) ?? null,
+  });
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -777,30 +807,28 @@ export const useStore = create<AppState>((set, get) => ({
     });
     const data = await res.json().catch(() => ({})) as { error?: string; statusNote?: string | null };
     if (!res.ok) throw new Error(data.error ?? 'No se pudo guardar el estado');
-    // Se refleja de inmediato en este dispositivo (la lista del servidor puede
-    // tardar hasta un minuto por su caché). Un estado viejo guardado solo en
-    // este navegador ya no debe taparlo.
-    const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
-    const statusNote = data.statusNote ?? undefined;
     const mine = get().myStations?.some((m) => m.id === id) ?? false;
-    const overrides = { ...get().statusOverrides };
-    delete overrides[id];
-    saveOverrides(overrides);
-    const patch = { status, statusNote, statusUpdatedAt: now, statusByOwner: mine || undefined };
-    const known = get().dynamicStations.some((d) => d.id === id);
-    const base = get().stations.find((x) => x.id === id);
-    const dynamic = known
-      ? get().dynamicStations.map((d) => (d.id === id ? { ...d, ...patch } : d))
-      : base ? [...get().dynamicStations, { ...base, ...patch }] : get().dynamicStations;
-    const stations = buildAllStations(overrides, get().customStations, dynamic, get().dynamicLoaded);
-    set({
-      statusOverrides: overrides,
-      dynamicStations: dynamic,
-      stations,
-      filteredStations: computeFiltered(stations, get().filters, get().selectedVehicle, get().myAdapters),
-      myStations: get().myStations?.map((m) => (m.id === id
-        ? { ...m, status, statusNote: statusNote ?? null, statusUpdatedAt: now, statusByOwner: true }
-        : m)) ?? null,
+    showStatusNow(id, {
+      status, statusNote: data.statusNote ?? undefined, statusUpdatedAt: sqlNow(), statusByOwner: mine || undefined,
+      statusByAdmin: !mine || undefined,
+    });
+  },
+  reviewStationStatus: async (id, status, note, faults) => {
+    const token = get().authToken;
+    if (!token) throw new Error('Debes iniciar sesión');
+    const res = await fetch(`/api/stations/${encodeURIComponent(id)}/reports/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status, note, ...faults }),
+    });
+    const data = await res.json().catch(() => ({})) as { error?: string; statusNote?: string | null; connectors?: Connector[] };
+    if (!res.ok) throw new Error(data.error ?? 'No se pudo guardar el estado');
+    const now = sqlNow();
+    showStatusNow(id, {
+      status, statusNote: data.statusNote ?? undefined, statusUpdatedAt: now, statusByOwner: undefined, statusByAdmin: true,
+      openReports: 0,
+      ...(data.connectors ? { connectors: data.connectors } : {}),
+      ...(status === 'active' ? { lastConfirmedAt: now } : {}),
     });
   },
   ratings: {},

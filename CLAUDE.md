@@ -844,6 +844,18 @@ previa de la rama y publicado en prod el 22 dic 2026 con visto bueno de Rafa)**:
   adaptador que presta la estación cuenta mientras algún conector funcione (no
   se sabe a cuál va conectado).
 
+**Cambiar estado desde la ficha, solo admin (27 dic 2026, rama
+`claude/peaceful-meitner-qrl6tw`, PR #58, con vista previa de la rama y
+publicado en prod el 27 dic 2026 con visto bueno de Rafa)**: caja
+"Solo admin · Cambiar estado" (`mobile/AdminStatusBox.tsx`) en la ficha de
+cualquier estación: conectores en falla, estado y nota. Usa
+`reports/resolve` (store `reviewStationStatus`), así que queda en el historial
+y deja revisados los reportes abiertos. **Bug corregido**: el Worker comparaba
+el id de la dirección sin decodificar (`ñ` llega como `%C3%B1`), por eso
+`esc-autodromo-cofiño` daba "Estación no encontrada" en toda acción (reportar,
+estado, editar, dueño). Ahora se decodifican las rutas `stations/…`. Sin
+migración.
+
 **Aviso a Telegram de reseñas y fotos (25 oct 2026, rama
 `avisos-resenas-fotos`, publicado directo en prod el 25 oct 2026 sin pasar
 por staging, a pedido explícito de Rafa — staging no tiene Telegram)**: `handlePostReview` y

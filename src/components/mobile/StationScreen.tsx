@@ -13,6 +13,7 @@ import {
   connectorLabels, connectorName, distanceKm, distanceLabel, formatKw, googleMapsUrl, levelName, stationType, wazeUrl,
 } from './shared';
 import { timeAgo } from './ownerStatus';
+import AdminStatusBox from './AdminStatusBox';
 import { formatPrice } from '../../utils/price';
 import { chargeVia, myAdapterPlugs } from '../../utils/compat';
 import { brokenConnectors } from '../../utils/connectors';
@@ -161,6 +162,7 @@ export default function StationScreen({ station, backLabel, onBack, onShowOnMap 
             </div>
           </div>
         )}
+        {currentUser?.role === 'admin' && <AdminStatusBox key={station.id} station={station} />}
         {/* Reporte de un toque, arriba y visible (oct 2026) */}
         <div className="m-box flush"><StationVerification station={station} /></div>
         {isResidential && (
