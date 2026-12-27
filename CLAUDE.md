@@ -845,7 +845,8 @@ previa de la rama y publicado en prod el 22 dic 2026 con visto bueno de Rafa)**:
   se sabe a cuál va conectado).
 
 **Cambiar estado desde la ficha, solo admin (27 dic 2026, rama
-`claude/peaceful-meitner-qrl6tw`, pendiente de visto bueno de Rafa)**: caja
+`claude/peaceful-meitner-qrl6tw`, PR #58, con vista previa de la rama y
+publicado en prod el 27 dic 2026 con visto bueno de Rafa)**: caja
 "Solo admin · Cambiar estado" (`mobile/AdminStatusBox.tsx`) en la ficha de
 cualquier estación: conectores en falla, estado y nota. Usa
 `reports/resolve` (store `reviewStationStatus`), así que queda en el historial
