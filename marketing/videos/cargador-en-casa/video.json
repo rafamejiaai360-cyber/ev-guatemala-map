@@ -1,6 +1,6 @@
 {
   "name": "cargador-en-casa",
-  "about": "Invitar a registrar cargadores en casa (28 dic 2026). Guion aprobado por Rafa: zona aproximada, conductores verificados, contacto solo con autorización. Pantallas reales de la app con una estación y una cuenta DE EJEMPLO (no es la casa de ningún anfitrión). Apertura generada con ElevenLabs (Seedance 2.5, sin marcas). El QR lleva a la página normal, sin enlace especial (decisión de Rafa).",
+  "about": "Invitar a registrar cargadores en casa (28 dic 2026). Guion aprobado por Rafa: zona aproximada, conductores verificados, contacto solo con autorización. Pantallas reales de la app con una estación y una cuenta DE EJEMPLO (no es la casa de ningún anfitrión). Apertura: imagen generada con ElevenLabs (sin marcas) y acercamiento con ffmpeg; Rafa pidió que el carro se vea entrando de frente al garaje, no atravesado. El QR lleva a la página normal, sin enlace especial (decisión de Rafa).",
   "music": "music-cargador-casa.mp3",
   "scenes": [
     {
