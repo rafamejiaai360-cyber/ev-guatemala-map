@@ -1,0 +1,471 @@
+{
+  "name": "cargador-en-casa",
+  "about": "Invitar a registrar cargadores en casa (28 dic 2026). Guion aprobado por Rafa: zona aproximada, conductores verificados, contacto solo con autorización. Pantallas reales de la app con una estación y una cuenta DE EJEMPLO (no es la casa de ningún anfitrión). Apertura generada con ElevenLabs (Seedance 2.5, sin marcas). El QR lleva a la página normal, sin enlace especial (decisión de Rafa).",
+  "music": "music-cargador-casa.mp3",
+  "scenes": [
+    {
+      "type": "text",
+      "dur": 6.5,
+      "title": "¿Tienes cargador\n*en casa?*||Ayuda sin publicar dónde vives.",
+      "titleAt": 0.4,
+      "bg": {
+        "src": "broll/casa.mp4"
+      },
+      "sfx": [
+        {
+          "t": 0.9,
+          "type": "charge"
+        }
+      ],
+      "voice": "voz/v1.mp3",
+      "voiceAt": 0.4
+    },
+    {
+      "type": "phone",
+      "dur": 5.6,
+      "shot": "img/mapa-zona.png",
+      "title": "Solo se ve una\n*zona aproximada.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 0.7,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 1.5,
+          "s": 0.78,
+          "fx": 0.5,
+          "fy": 0.468,
+          "at": [
+            540,
+            1040
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 1.7,
+          "x": 129,
+          "y": 729,
+          "w": 912,
+          "h": 912,
+          "r": 456
+        }
+      ],
+      "callouts": [
+        {
+          "t0": 3.5,
+          "x": 540,
+          "y": 1375,
+          "align": "center",
+          "icon": "check",
+          "text": "Tu dirección no aparece"
+        }
+      ],
+      "sfx": [
+        {
+          "t": 3.5,
+          "type": "pop"
+        }
+      ],
+      "voice": "voz/v2.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 6.3,
+      "shot": "img/identidad.png",
+      "title": "Solo conductores\n*verificados.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 1.6,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 2.6,
+          "s": 0.74,
+          "fx": 0.5,
+          "fy": 0.42,
+          "at": [
+            540,
+            1040
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 2.9,
+          "x": 108,
+          "y": 654,
+          "w": 954,
+          "h": 345,
+          "r": 44,
+          "t1": 3.9
+        },
+        {
+          "t0": 4.0,
+          "x": 108,
+          "y": 1137,
+          "w": 462,
+          "h": 345,
+          "r": 44,
+          "t1": 4.85
+        },
+        {
+          "t0": 4.95,
+          "x": 600,
+          "y": 1137,
+          "w": 462,
+          "h": 345,
+          "r": 44
+        }
+      ],
+      "callouts": [
+        {
+          "t0": 1.0,
+          "t1": 2.6,
+          "x": 540,
+          "y": 1480,
+          "align": "center",
+          "icon": "user",
+          "text": "Se verifica una sola vez"
+        },
+        {
+          "t0": 5.2,
+          "x": 540,
+          "y": 1480,
+          "align": "center",
+          "icon": "check",
+          "text": "Lo revisa un administrador"
+        }
+      ],
+      "sfx": [
+        {
+          "t": 1.0,
+          "type": "pop"
+        },
+        {
+          "t": 5.2,
+          "type": "pop"
+        }
+      ],
+      "voice": "voz/v3.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 6.3,
+      "shot": "img/ficha.png",
+      "title": "Tu contacto, solo\n*si tú lo autorizas.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 0.5,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            470
+          ]
+        },
+        {
+          "t": 1.4,
+          "s": 0.78,
+          "fx": 0.5,
+          "fy": 0.735,
+          "at": [
+            540,
+            1130
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 1.6,
+          "x": 66,
+          "y": 1740,
+          "w": 1038,
+          "h": 186,
+          "r": 44
+        }
+      ],
+      "callouts": [
+        {
+          "t0": 0.9,
+          "t1": 3.7,
+          "x": 540,
+          "y": 1370,
+          "align": "center",
+          "icon": "phone",
+          "text": "Tu teléfono y correo, ocultos"
+        },
+        {
+          "t0": 4.0,
+          "x": 540,
+          "y": 1370,
+          "align": "center",
+          "icon": "check",
+          "text": "Tú dices sí o no"
+        }
+      ],
+      "sfx": [
+        {
+          "t": 0.9,
+          "type": "pop"
+        },
+        {
+          "t": 4.0,
+          "type": "pop"
+        }
+      ],
+      "voice": "voz/v4.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 2.7,
+      "shot": "img/ficha-precio.png",
+      "title": "Tú pones\n*las reglas.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.7,
+          "fx": 0.5,
+          "fy": 0.38,
+          "at": [
+            540,
+            1000
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 0.35,
+          "x": 42,
+          "y": 1104,
+          "w": 1086,
+          "h": 222,
+          "r": 44,
+          "t1": 1.0
+        },
+        {
+          "t0": 1.0,
+          "x": 42,
+          "y": 800,
+          "w": 1086,
+          "h": 260,
+          "r": 44
+        }
+      ],
+      "voice": "voz/v5a.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 3.6,
+      "shot": "img/mis-pausa.png",
+      "title": "¿Hoy no puedes?\n*Avísalo al instante.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.7,
+          "fx": 0.5,
+          "fy": 0,
+          "at": [
+            540,
+            490
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 0.4,
+          "x": 426,
+          "y": 378,
+          "w": 318,
+          "h": 210,
+          "r": 44,
+          "t1": 1.3
+        },
+        {
+          "t0": 1.3,
+          "x": 390,
+          "y": 786,
+          "w": 690,
+          "h": 120,
+          "r": 60
+        }
+      ],
+      "taps": [
+        {
+          "t": 0.8,
+          "x": 585,
+          "y": 483
+        },
+        {
+          "t": 1.8,
+          "x": 735,
+          "y": 846
+        }
+      ],
+      "callouts": [
+        {
+          "t0": 2.2,
+          "x": 540,
+          "y": 1480,
+          "align": "center",
+          "icon": "bolt",
+          "text": "Todos lo ven en el mapa"
+        }
+      ],
+      "sfx": [
+        {
+          "t": 2.2,
+          "type": "success"
+        }
+      ],
+      "voice": "voz/v5b.mp3",
+      "voiceAt": 0.1
+    },
+    {
+      "type": "phone",
+      "dur": 3.1,
+      "shot": "img/mapa.png",
+      "title": "Es muy fácil:\n*toca Aportar.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0.9,
+          "at": [
+            540,
+            1420
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 1.6,
+          "x": 504,
+          "y": 2238,
+          "w": 162,
+          "h": 162,
+          "r": 81
+        }
+      ],
+      "taps": [
+        {
+          "t": 2.2,
+          "x": 585,
+          "y": 2319
+        }
+      ],
+      "voice": "voz/v6a.mp3",
+      "voiceAt": 0.2
+    },
+    {
+      "type": "phone",
+      "dur": 3.3,
+      "shot": "img/aportar.png",
+      "swipe": false,
+      "title": "Elige *Mi cargador\nen casa.*",
+      "cam": [
+        {
+          "t": 0,
+          "s": 0.62,
+          "fx": 0.5,
+          "fy": 0.9,
+          "at": [
+            540,
+            1420
+          ]
+        },
+        {
+          "t": 0.8,
+          "s": 0.72,
+          "fx": 0.5,
+          "fy": 0.76,
+          "at": [
+            540,
+            1130
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "t0": 0.8,
+          "x": 48,
+          "y": 1779,
+          "w": 1074,
+          "h": 213,
+          "r": 44
+        }
+      ],
+      "taps": [
+        {
+          "t": 1.9,
+          "x": 585,
+          "y": 1886
+        }
+      ],
+      "voice": "voz/v6b.mp3",
+      "voiceAt": 0.1
+    },
+    {
+      "type": "outro",
+      "dur": 6.5,
+      "tagline": "Comparte tu cargador.\nTú pones las reglas.",
+      "cta": "Regístralo gratis.",
+      "url": "www.movilidadelectricagt.com",
+      "qrUrl": "https://www.movilidadelectricagt.com",
+      "qrLabel": "Escanea y abre la app",
+      "voice": "voz/v7.mp3",
+      "voiceAt": 0.5,
+      "ctaAt": 1.0,
+      "urlAt": 2.0,
+      "captions": false
+    }
+  ]
+}

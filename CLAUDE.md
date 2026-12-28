@@ -1108,6 +1108,17 @@ Panel: en Pendientes, cada estación nueva tiene botón **Editar**
 desplegable "Evidencia de la investigación" (`/api/stations/pending` ahora
 devuelve `status` y `verificationLog` de las nuevas). Sin migración.
 
+**Campaña "cargador en casa" (28 dic 2026, rama
+`claude/eloquent-gauss-mcmabw`, en prueba, pendiente de visto bueno de Rafa)**:
+video `marketing/videos/cargador-en-casa/` + punto nuevo "Solo se ve una zona
+aproximada" en `HostSheetContent` (Growth.tsx). Decisiones de Rafa: **sin**
+enlace especial ni contador para quien llega del video (el QR lleva a la
+página normal y el video muestra Aportar → Mi cargador en casa); el nombre del
+residencial **sí** puede salir en el mapa, siempre que se mantenga el margen de
+250–600 m. No decir "100 % seguro": la revisión de identidad no garantiza la
+conducta. Las capturas usan una estación y una cuenta de ejemplo, nunca la casa
+de un anfitrión real. Sin migración.
+
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
 a usuarios con sesión (admin o normal) — un visitante anónimo no tiene forma

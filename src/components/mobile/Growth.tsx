@@ -52,6 +52,7 @@ export function JoinSheetContent({ ctx, onRegister, onLogin, onClose }: {
 
 const HOST_POINTS: { b: string; s: string }[] = [
   { b: 'Ayudas a que más gente maneje eléctrico', s: 'Un cargador cerca es lo que muchos necesitan para animarse.' },
+  { b: 'Solo se ve una zona aproximada', s: 'En el mapa nadie ve tu dirección. La ubicación exacta se comparte únicamente si tú lo autorizas.' },
   { b: 'Tú decides el acceso', s: 'Privado, compartido o público. Los conductores te piden permiso desde la app con "Solicitar uso".' },
   { b: 'Conductores con identidad revisada', s: 'Antes de pedirte acceso, cada conductor verifica su DPI y la placa de su carro con nosotros.' },
   { b: 'Tu privacidad está protegida', s: 'Tu correo y teléfono nunca se muestran en el mapa. Puedes usar un nombre de referencia, no el tuyo.' },
