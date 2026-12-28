@@ -121,6 +121,13 @@ motor, no solo en un video.
 - **Nada de confeti ni efectos llamativos**: Rafa dijo que "restan
   elegancia".
 
+- **Revisar que las tomas generadas sean creíbles** (28 dic 2026, Rafa: el
+  carro salía atravesado en el garaje): el carro se ve como entró, de frente
+  al garaje y de espaldas a la cámara, con el cable llegando a su puerto. Si
+  la toma es casi fija, sale mucho más barato generar una imagen (≈ 95
+  créditos contra ≈ 7,000 del clip) y darle el acercamiento con `zoompan` de
+  ffmpeg sobre la imagen ampliada ×6.
+
 ## Entrega
 
 - Mandarle el MP4 a Rafa con SendUserFile y preguntarle qué cambiaría (la
