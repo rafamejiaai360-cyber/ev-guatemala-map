@@ -1150,7 +1150,7 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
   finos y tenues (`.ev-me-wave`); en modo oscuro el auto enciende faros de luz
   cálida hacia donde va (`HEADLIGHTS`, `.ev-me-beam`). De noche van
   siempre los faros: al abrir la app, sin dirección conocida, apuntan hacia
-  arriba igual que el auto (EN PRUEBA; antes salían los anillos). "Mi ubicación" o tocar el auto lanza 3 ondas
+  arriba igual que el auto (PR #66, en prod con el sí de Rafa; antes salían los anillos). "Mi ubicación" o tocar el auto lanza 3 ondas
   (`.ev-me-ring`, `pulseMyCar`). El protagonista es el auto: nada intenso. Solo
   autos con avatar; respeta "reducir movimiento". Comparación:
   https://claude.ai/artifact/NvXFYpf6pGphGf8mQ4z2wE
