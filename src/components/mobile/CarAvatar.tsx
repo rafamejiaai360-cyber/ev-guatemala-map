@@ -12,7 +12,8 @@ export function CarThumb({ vehicle, color = CATALOG_COLOR, fallback }: { vehicle
   return src ? <img className="m-car-thumb" src={src} alt="" /> : <>{fallback}</>;
 }
 
-/** Perfil → "Mi auto": tarjeta baja con fondo de estudio; color y nombre se abren con "Personalizar". */
+/** Perfil → "Mi auto": tarjeta baja con fondo de estudio; color y nombre se abren con "Personalizar".
+ *  Personalizar pide ficha verificada (regla de Rafa); sin ella se ve el auto y VerifyMyCar ofrece solicitarla. */
 export function CarGarage({ onChange }: { onChange: () => void }) {
   const { selectedVehicle: v, carColor, setCarColor, carName, setCarName, carInAccount, myAdapters } = useStore();
   const [editing, setEditing] = useState(false);
@@ -31,11 +32,11 @@ export function CarGarage({ onChange }: { onChange: () => void }) {
           {myAdapters.length > 0 && <small>Adaptador {myAdapters.map(connectorName).join(', ')}</small>}
         </div>
         <div className="m-garage-links">
-          <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Listo' : 'Personalizar'}</button>
+          {v.verified && <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Listo' : 'Personalizar'}</button>}
           <button type="button" aria-label="Cambiar auto" onClick={onChange}>Cambiar</button>
         </div>
       </div>
-      {editing && (
+      {editing && v.verified && (
         <div className="m-garage-edit">
           <div className="m-garage-colors" role="group" aria-label="Color de tu auto">
             {colorsFor(v).map((c) => (
