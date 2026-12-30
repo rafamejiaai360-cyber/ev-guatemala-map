@@ -1,4 +1,5 @@
 import { CarThumb } from '../mobile/CarAvatar';
+import { avatarFor } from '../../data/vehicleAvatars';
 import { useEffect, useState } from 'react';
 import { useStore } from '../../store/useStore';
 import type { ConnectorType, Vehicle } from '../../types';
@@ -341,7 +342,7 @@ function VehicleEditor({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null;
 
         <div className="flex items-center gap-3">
           <div className="w-28 h-20 rounded-xl bg-gray-100 overflow-hidden flex items-center justify-center text-xs text-gray-400">
-            {currentPhoto ? <img src={currentPhoto} alt="" className="w-full h-full object-cover" /> : 'Sin foto'}
+            {currentPhoto ? <img src={currentPhoto} alt="" className="w-full h-full object-cover" /> : <CarThumb vehicle={{ brand, model }} fallback="Sin foto" />}
           </div>
           <div className="space-y-1.5">
             <label className="inline-block text-xs px-3 py-1.5 rounded-lg bg-gray-900 text-white font-medium cursor-pointer">
@@ -351,7 +352,7 @@ function VehicleEditor({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null;
             {currentPhoto && (
               <button type="button" onClick={() => { setPhoto(null); setRemovePhoto(true); }} className="block text-xs text-red-600">Quitar foto</button>
             )}
-            <p className="text-[11px] text-gray-400 max-w-[220px]">Usa solo fotos propias o con permiso de la marca o agencia.</p>
+            <p className="text-[11px] text-gray-400 max-w-[220px]">{!currentPhoto && avatarFor({ brand, model }) ? 'Se muestra la ilustración 3D del modelo. Si subes una foto, la reemplaza. ' : ''}Usa solo fotos propias o con permiso de la marca o agencia.</p>
           </div>
         </div>
 

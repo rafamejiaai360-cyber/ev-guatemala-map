@@ -86,8 +86,8 @@ function makeCarIcon(src: string) {
   return L.divIcon({
     className: 'ev-me-wrap',
     html: `<div class="ev-me car"><span class="ev-me-cone"></span><img class="ev-me-car" src="${src}" alt="" draggable="false"></div>`,
-    iconSize: [76, 76],
-    iconAnchor: [38, 38],
+    iconSize: [56, 56],
+    iconAnchor: [28, 28],
   });
 }
 

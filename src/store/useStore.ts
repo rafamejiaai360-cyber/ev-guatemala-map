@@ -899,3 +899,12 @@ export function ocmStationToLocal(ocm: import('../utils/ocm').OCMStation): Charg
     access: 'public',
   };
 }
+
+// Si el color o el nombre del auto cambian en otra pestaña (p. ej. el perfil
+// con el panel de admin abierto al lado), se actualizan aquí sin recargar.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === CAR_COLOR_KEY) useStore.setState({ carColor: loadCarColor() });
+    else if (e.key === CAR_NAME_KEY) useStore.setState({ carName: loadCarName() });
+  });
+}

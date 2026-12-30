@@ -1120,12 +1120,17 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
 - **El color no gasta créditos**: la pintura viene en verde puro y
   `utils/carPaint.ts` la cambia en el teléfono. Un modelo nuevo debe generarse
   igual: pintura verde uniforme, todo lo demás gris o negro, fondo transparente.
-- Perfil → Mi auto (`mobile/CarAvatar.tsx`, `CarGarage`): auto grande, 8
-  colores y nombre (máx. 20). Solo en el teléfono (`localStorage.ev_gt_car_color`,
-  `ev_gt_car_name`), aún no en la cuenta. También sale en la lista de Filtros y
-  en Vehículos del panel; si el admin subió una foto, manda la foto.
-- Mapa: el auto reemplaza al punto azul y gira con `userHeading`. Un modelo sin
-  avatar sigue con el punto azul y el ícono genérico.
+- Perfil → Mi auto (`mobile/CarAvatar.tsx`, `CarGarage`): **fila compacta**
+  (Rafa rechazó la primera versión, con el auto grande y fondo de escena);
+  "Personalizar" abre 8 colores y nombre (máx. 20). Solo en el teléfono
+  (`localStorage.ev_gt_car_color`, `ev_gt_car_name`), aún no en la cuenta: lo
+  elegido en el celular no aparece en la computadora.
+- `CarThumb` (lista de Filtros, y Vehículos del panel: lista y ventana Editar)
+  pinta todos los avatares con el color de Mi auto y se actualiza entre
+  pestañas (evento `storage`). Si el admin subió una foto, manda la foto.
+- Mapa: el auto reemplaza al punto azul, gira con `userHeading` y mide 30 px,
+  como un pin (a 48 px le pareció muy grande). Un modelo sin avatar sigue con
+  el punto azul y el ícono genérico.
 - Sin migración.
 
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró

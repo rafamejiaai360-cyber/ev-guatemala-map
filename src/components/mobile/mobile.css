@@ -937,25 +937,21 @@ html[data-theme="dark"] .m-follow-alert button.pri, html[data-theme="dark"] .m-f
 
 /* ---------- Avatar 3D del auto (dic 2026, CarAvatar.tsx) ---------- */
 .m-fp-vrow .thumb img.m-car-thumb, img.m-car-thumb { width: 94%; height: auto; object-fit: contain; }
-.m-garage { background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
-.m-garage-stage { position: relative; aspect-ratio: 16 / 10; background: linear-gradient(#a9c9d8 0%, #e3edf0 57%, #8f999d 57.3%, #b4bcbf 100%); }
-.m-garage-stage::after { content: ""; position: absolute; left: 10%; right: 7%; bottom: 5%; height: 15%; background: radial-gradient(closest-side, rgba(0, 0, 0, .6), rgba(0, 0, 0, .28) 55%, transparent); }
-.m-garage-stage img { position: absolute; z-index: 1; left: 50%; bottom: 7%; width: 84%; max-width: 520px; transform: translateX(-50%); }
-.m-garage-name { position: absolute; z-index: 2; left: 16px; right: 16px; top: 12px; color: #14232b; }
-.m-garage-name b { display: block; font-size: 21px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
-.m-garage-name small { font-size: 13px; font-weight: 500; }
-.m-garage-body { display: grid; gap: 14px; padding: 14px; }
-.m-garage-colors { display: flex; justify-content: space-between; gap: 4px; max-width: 380px; }
-.m-garage-colors button { flex: 0 1 36px; aspect-ratio: 1; min-width: 0; padding: 0; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink3); cursor: pointer; }
-.m-garage-colors button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--green); }
-.m-garage-input span { display: block; font-size: 12.5px; color: var(--ink2); margin-bottom: 6px; }
-.m-garage-input input { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 11px 12px; font: inherit; font-size: 16px; background: var(--ghost); color: var(--ink); }
-.m-garage-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.m-garage-foot small { font-size: 12px; color: var(--ink2); min-width: 0; }
-.m-garage-foot .m-btn { flex: none; }
-html[data-theme="dark"] .m-garage-stage { background: linear-gradient(#101d2b 0%, #35506a 57%, #24282d 57.3%, #3a4046 100%); }
-html[data-theme="dark"] .m-garage-name { color: #fff; }
-/* En el mapa: el auto visto desde arriba, girado hacia donde va. */
-.ev-me.car { width: 76px; height: 76px; }
-.ev-me.car .ev-me-cone { -webkit-mask: radial-gradient(circle at 50% 50%, #000 0 37px, transparent 38px); mask: radial-gradient(circle at 50% 50%, #000 0 37px, transparent 38px); }
-.ev-me-car { position: absolute; left: 50%; top: 50%; height: 48px; width: auto; max-width: none; margin: -24px 0 0 -12.5px; transition: transform .35s ease-out; pointer-events: auto; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
+.m-garage { background: var(--surface); border-radius: 18px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.m-garage-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: center; }
+.m-garage-pic { height: 60px; display: grid; place-items: center; }
+.m-garage-pic img { width: 100%; height: auto; }
+.m-garage-row b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.m-garage-row small { display: block; font-size: 12.5px; color: var(--ink2); margin-top: 1px; }
+.m-garage-links { display: flex; gap: 18px; margin: 2px 0 -6px; }
+.m-garage-links button { border: 0; background: none; padding: 7px 0; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--green); cursor: pointer; }
+.m-garage-edit { border-top: 1px solid var(--hair); margin-top: 12px; padding-top: 10px; display: grid; gap: 10px; }
+.m-garage-colors { display: flex; justify-content: space-between; max-width: 340px; margin: 0 -6px; }
+.m-garage-colors button { width: 38px; height: 38px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.m-garage-colors i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .45); }
+.m-garage-colors button[aria-pressed="true"] i { outline: 2px solid var(--green); outline-offset: 2px; }
+.m-garage-edit input { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 16px; background: var(--ghost); color: var(--ink); }
+.m-garage-edit small { font-size: 12px; color: var(--ink2); }
+/* En el mapa: el auto visto desde arriba, girado hacia donde va. Mide como un
+   pin de estación (30 px) para no tapar lo que hay alrededor. */
+.ev-me-car { position: absolute; left: 50%; top: 50%; height: 30px; width: auto; max-width: none; translate: -50% -50%; transition: transform .35s ease-out; pointer-events: auto; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }

@@ -1,51 +1,52 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useStore } from '../../store/useStore';
 import type { Vehicle } from '../../types';
-import { CAR_COLORS, DEFAULT_CAR_COLOR, avatarFor } from '../../data/vehicleAvatars';
+import { CAR_COLORS, avatarFor } from '../../data/vehicleAvatars';
 import { usePaintedCar } from '../../utils/carPaint';
 import { connectorName } from './shared';
 
-/** Miniatura para listas: el auto del usuario sale con su color; los demás, en blanco. */
-export function CarThumb({ vehicle, mine = false, fallback }: { vehicle: Vehicle; mine?: boolean; fallback: ReactNode }) {
+/** Miniatura del avatar para listas y panel de admin, con el color elegido en Mi auto. */
+export function CarThumb({ vehicle, fallback }: { vehicle: Pick<Vehicle, 'brand' | 'model'>; fallback: ReactNode }) {
   const carColor = useStore((s) => s.carColor);
-  const src = usePaintedCar(avatarFor(vehicle)?.front, mine ? carColor : DEFAULT_CAR_COLOR, 200);
+  const src = usePaintedCar(avatarFor(vehicle)?.front, carColor, 240);
   return src ? <img className="m-car-thumb" src={src} alt="" /> : <>{fallback}</>;
 }
 
-/** Perfil → "Mi auto": el avatar 3D con su color y su nombre. */
+/** Perfil → "Mi auto": una fila compacta; color y nombre se abren con "Personalizar". */
 export function CarGarage({ onChange }: { onChange: () => void }) {
-  const { selectedVehicle: v, carColor, setCarColor, carName, setCarName, myAdapters, currentUser } = useStore();
-  const src = usePaintedCar(avatarFor(v)?.front, carColor, 900);
+  const { selectedVehicle: v, carColor, setCarColor, carName, setCarName, myAdapters } = useStore();
+  const [editing, setEditing] = useState(false);
+  const src = usePaintedCar(avatarFor(v)?.front, carColor, 280);
   if (!v) return null;
   const model = `${v.brand} ${v.model}`;
+  const name = carName.trim();
   return (
     <div className="m-garage">
-      <div className="m-garage-stage">
-        <div className="m-garage-name">
-          <b>{carName.trim() || model}</b>
-          <small>{carName.trim() ? model : `${v.range_km} km de autonomía`}</small>
-        </div>
-        {src && <img src={src} alt={`Ilustración de ${model}`} />}
-      </div>
-      <div className="m-garage-body">
-        <div className="m-garage-colors" role="group" aria-label="Color de tu auto">
-          {CAR_COLORS.map((c) => (
-            <button key={c.hex} type="button" style={{ background: c.hex }} aria-label={c.name} title={c.name}
-              aria-pressed={carColor === c.hex} onClick={() => setCarColor(c.hex)} />
-          ))}
-        </div>
-        <label className="m-garage-input">
-          <span>Nombre de tu auto</span>
-          <input id="m-car-name" value={carName} maxLength={20} autoComplete="off" placeholder="Ponle un nombre" onChange={(e) => setCarName(e.target.value)} />
-        </label>
-        <div className="m-garage-foot">
-          <small>
-            {currentUser ? 'Auto guardado en tu cuenta. ' : ''}El color y el nombre se guardan en este teléfono.
-            {myAdapters.length > 0 && ` Con adaptador: ${myAdapters.map(connectorName).join(', ')}.`}
-          </small>
-          <button type="button" className="m-btn ghost" onClick={onChange}>Cambiar auto</button>
+      <div className="m-garage-row">
+        <div className="m-garage-pic">{src && <img src={src} alt={`Ilustración de ${model}`} />}</div>
+        <div>
+          <b>{name || model}</b>
+          <small>{name ? model : `${v.range_km} km de autonomía`}</small>
+          {myAdapters.length > 0 && <small>Con adaptador: {myAdapters.map(connectorName).join(', ')}</small>}
+          <div className="m-garage-links">
+            <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Listo' : 'Personalizar'}</button>
+            <button type="button" onClick={onChange}>Cambiar auto</button>
+          </div>
         </div>
       </div>
+      {editing && (
+        <div className="m-garage-edit">
+          <div className="m-garage-colors" role="group" aria-label="Color de tu auto">
+            {CAR_COLORS.map((c) => (
+              <button key={c.hex} type="button" aria-label={c.name} title={c.name} aria-pressed={carColor === c.hex} onClick={() => setCarColor(c.hex)}>
+                <i style={{ background: c.hex }} />
+              </button>
+            ))}
+          </div>
+          <input value={carName} maxLength={20} autoComplete="off" aria-label="Nombre de tu auto" placeholder="Ponle nombre a tu auto" onChange={(e) => setCarName(e.target.value)} />
+          <small>El color y el nombre se guardan en este teléfono.</small>
+        </div>
+      )}
     </div>
   );
 }
