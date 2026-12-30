@@ -1,3 +1,4 @@
+import { CarThumb } from '../mobile/CarAvatar';
 import { useEffect, useState } from 'react';
 import { useStore } from '../../store/useStore';
 import type { ConnectorType, Vehicle } from '../../types';
@@ -188,7 +189,7 @@ export default function VehiclesTab() {
             <div key={v.id} className={`bg-white rounded-xl border p-3 ${v.verified ? 'border-green-200' : 'border-gray-200'}`}>
               <div className="flex items-start gap-3">
                 <div className="w-16 h-12 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 flex items-center justify-center text-gray-400 text-[10px]">
-                  {v.image_url ? <img src={v.image_url} alt="" className="w-full h-full object-cover" /> : 'Sin foto'}
+                  {v.image_url ? <img src={v.image_url} alt="" className="w-full h-full object-cover" /> : <CarThumb vehicle={v} fallback="Sin foto" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-gray-900 leading-snug break-words">

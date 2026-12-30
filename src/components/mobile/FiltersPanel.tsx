@@ -3,6 +3,7 @@ import { useStore, vehicleFilterActive } from '../../store/useStore';
 import VehicleProposalModal from '../VehicleProposalModal';
 import type { ChargerLevel, ConnectorType, Vehicle } from '../../types';
 import { Icon, connectorName } from './shared';
+import { CarThumb } from './CarAvatar';
 
 const CONNECTORS: ConnectorType[] = ['CCS2', 'Type2', 'J1772', 'CHAdeMO', 'GBT', 'CCS1'];
 const LEVELS: { value: ChargerLevel | 'all'; label: string }[] = [
@@ -159,7 +160,7 @@ function VehicleRow({ v, selected, onPick }: { v: Vehicle; selected: boolean; on
   return (
     <button type="button" className={`m-fp-vrow${selected ? ' sel' : ''}`} onClick={onPick} aria-pressed={selected}>
       <span className="thumb">
-        {v.image_url ? <img src={v.image_url} alt="" loading="lazy" /> : CAR_ICON}
+        {v.image_url ? <img src={v.image_url} alt="" loading="lazy" /> : <CarThumb vehicle={v} mine={selected} fallback={CAR_ICON} />}
       </span>
       <span className="txt">
         <b>{v.brand} {v.model} <small>{v.year}</small>{v.verified && <em className="m-fp-ok">Ficha verificada</em>}</b>

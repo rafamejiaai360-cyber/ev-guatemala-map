@@ -1,3 +1,4 @@
+import { CAR_COLORS, DEFAULT_CAR_COLOR } from '../data/vehicleAvatars';
 import { create } from 'zustand';
 import { chargerStations } from '../data/chargers';
 import { fetchGTStations, findClosestLocal, ocmToLocalStatus, ocmConnTypeName } from '../utils/ocm';
@@ -90,6 +91,19 @@ function storeMyAdapters(list: ConnectorType[]) {
     if (list.length) localStorage.setItem(MY_ADAPTERS_KEY, JSON.stringify(list));
     else localStorage.removeItem(MY_ADAPTERS_KEY);
   } catch { /* sin almacenamiento */ }
+}
+// Color y nombre del auto (dic 2026): personalizan el avatar 3D. Solo viven en
+// este teléfono por ahora.
+const CAR_COLOR_KEY = 'ev_gt_car_color';
+const CAR_NAME_KEY = 'ev_gt_car_name';
+function loadCarColor(): string {
+  try {
+    const hex = localStorage.getItem(CAR_COLOR_KEY);
+    return CAR_COLORS.some((c) => c.hex === hex) ? hex! : DEFAULT_CAR_COLOR;
+  } catch { return DEFAULT_CAR_COLOR; }
+}
+function loadCarName(): string {
+  try { return (localStorage.getItem(CAR_NAME_KEY) ?? '').slice(0, 20); } catch { return ''; }
 }
 type AccountUser = CurrentUser & { vehicleId?: string | null; savedIds?: string[]; myAdapters?: string[] };
 
@@ -199,6 +213,11 @@ interface AppState {
   myAdapters: ConnectorType[];
   setMyAdapters: (list: ConnectorType[]) => void;
   setSelectedVehicle: (vehicle: Vehicle | null) => void;
+  /** Avatar 3D: color de pintura y nombre que el usuario le pone a su auto. */
+  carColor: string;
+  setCarColor: (hex: string) => void;
+  carName: string;
+  setCarName: (name: string) => void;
   /** Pide a MobileShell abrir una hoja (p. ej. el botón de enchufe del mapa
    *  sin auto elegido abre "Filtros"). MobileShell la abre y la limpia. */
   sheetRequest: 'filters' | 'community' | null;
@@ -532,6 +551,18 @@ export const useStore = create<AppState>((set, get) => ({
     set({ selectedVehicle: vehicle, filters, filteredStations });
     storeVehicleId(vehicle?.id ?? null);
     if (get().currentUser) pushPrefs(get().authToken, { vehicleId: vehicle?.id ?? null });
+  },
+
+  carColor: loadCarColor(),
+  setCarColor: (hex) => {
+    try { localStorage.setItem(CAR_COLOR_KEY, hex); } catch { /* sin almacenamiento */ }
+    set({ carColor: hex });
+  },
+  carName: loadCarName(),
+  setCarName: (name) => {
+    const clean = name.slice(0, 20);
+    try { localStorage.setItem(CAR_NAME_KEY, clean); } catch { /* sin almacenamiento */ }
+    set({ carName: clean });
   },
 
   sheetRequest: null,

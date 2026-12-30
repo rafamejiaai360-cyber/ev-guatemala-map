@@ -1108,6 +1108,26 @@ Panel: en Pendientes, cada estación nueva tiene botón **Editar**
 desplegable "Evidencia de la investigación" (`/api/stations/pending` ahora
 devuelve `status` y `verificationLog` de las nuevas). Sin migración.
 
+**Avatares 3D de los autos (30 dic 2026, rama `claude/bold-knuth-b5jcue`, EN
+PRUEBA, pendiente de visto bueno de Rafa)**: ilustraciones propias sin
+logotipos (generadas con ElevenLabs) para 12 modelos: los 8 con ficha
+verificada (BYD D1, Yuan Pro, Changan CS55 iDD, Nevo Q05, Deepal S07, Lexus
+RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
+- Dos imágenes por auto en `public/autos/`: `<nombre>.webp` (de frente) y
+  `<nombre>-top.webp` (**en planta**, para el mapa: Rafa rechazó la vista 3/4
+  ahí). `src/data/vehicleAvatars.ts` las busca por marca + modelo (todos los
+  años del modelo comparten avatar).
+- **El color no gasta créditos**: la pintura viene en verde puro y
+  `utils/carPaint.ts` la cambia en el teléfono. Un modelo nuevo debe generarse
+  igual: pintura verde uniforme, todo lo demás gris o negro, fondo transparente.
+- Perfil → Mi auto (`mobile/CarAvatar.tsx`, `CarGarage`): auto grande, 8
+  colores y nombre (máx. 20). Solo en el teléfono (`localStorage.ev_gt_car_color`,
+  `ev_gt_car_name`), aún no en la cuenta. También sale en la lista de Filtros y
+  en Vehículos del panel; si el admin subió una foto, manda la foto.
+- Mapa: el auto reemplaza al punto azul y gira con `userHeading`. Un modelo sin
+  avatar sigue con el punto azul y el ícono genérico.
+- Sin migración.
+
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
 a usuarios con sesión (admin o normal) — un visitante anónimo no tiene forma
