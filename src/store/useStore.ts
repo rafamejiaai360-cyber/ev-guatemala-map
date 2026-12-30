@@ -1,3 +1,4 @@
+import { CAR_COLORS, DEFAULT_CAR_COLOR } from '../data/vehicleAvatars';
 import { create } from 'zustand';
 import { chargerStations } from '../data/chargers';
 import { fetchGTStations, findClosestLocal, ocmToLocalStatus, ocmConnTypeName } from '../utils/ocm';
@@ -91,7 +92,21 @@ function storeMyAdapters(list: ConnectorType[]) {
     else localStorage.removeItem(MY_ADAPTERS_KEY);
   } catch { /* sin almacenamiento */ }
 }
-type AccountUser = CurrentUser & { vehicleId?: string | null; savedIds?: string[]; myAdapters?: string[] };
+// Color y nombre del auto (dic 2026): personalizan el avatar 3D. Igual que
+// "Mi auto": en el teléfono y, con cuenta, en users.car_color / car_name.
+const CAR_COLOR_KEY = 'ev_gt_car_color';
+const CAR_NAME_KEY = 'ev_gt_car_name';
+function loadCarColor(): string {
+  try {
+    const hex = localStorage.getItem(CAR_COLOR_KEY);
+    return CAR_COLORS.some((c) => c.hex === hex) ? hex! : DEFAULT_CAR_COLOR;
+  } catch { return DEFAULT_CAR_COLOR; }
+}
+function loadCarName(): string {
+  try { return (localStorage.getItem(CAR_NAME_KEY) ?? '').slice(0, 20); } catch { return ''; }
+}
+type AccountUser = CurrentUser & { vehicleId?: string | null; savedIds?: string[]; myAdapters?: string[]; carColor?: string | null; carName?: string | null };
+let carNameTimer: ReturnType<typeof setTimeout> | undefined;
 
 const CUSTOM_KEY = 'ev_gt_custom_stations';
 
@@ -199,6 +214,13 @@ interface AppState {
   myAdapters: ConnectorType[];
   setMyAdapters: (list: ConnectorType[]) => void;
   setSelectedVehicle: (vehicle: Vehicle | null) => void;
+  /** Avatar 3D: color de pintura y nombre que el usuario le pone a su auto. */
+  carColor: string;
+  setCarColor: (hex: string) => void;
+  carName: string;
+  /** true si la cuenta guarda color y nombre (con sesión y la base al día). */
+  carInAccount: boolean;
+  setCarName: (name: string) => void;
   /** Pide a MobileShell abrir una hoja (p. ej. el botón de enchufe del mapa
    *  sin auto elegido abre "Filtros"). MobileShell la abre y la limpia. */
   sheetRequest: 'filters' | 'community' | null;
@@ -378,12 +400,13 @@ const initialFilters: Filters = { status: 'all', connectorTypes: [], level: 'all
 // de Rafa en sus dispositivos no se cuentan aunque luego entre sin sesión.
 // Guarda "Mi auto" / "Guardadas" en la cuenta, sin bloquear la pantalla. Si
 // falla (sin conexión o sin la migración), quedan igual en el teléfono.
-function pushPrefs(token: string | null, body: { vehicleId?: string | null; savedIds?: string[]; myAdapters?: string[] }) {
+function pushPrefs(token: string | null, body: { vehicleId?: string | null; savedIds?: string[]; myAdapters?: string[]; carColor?: string; carName?: string }) {
   if (!token) return;
   fetch('/api/auth/me', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
+    keepalive: true, // que llegue aunque se cierre la página justo después
   }).catch(() => {});
 }
 
@@ -534,6 +557,23 @@ export const useStore = create<AppState>((set, get) => ({
     if (get().currentUser) pushPrefs(get().authToken, { vehicleId: vehicle?.id ?? null });
   },
 
+  carColor: loadCarColor(),
+  setCarColor: (hex) => {
+    try { localStorage.setItem(CAR_COLOR_KEY, hex); } catch { /* sin almacenamiento */ }
+    set({ carColor: hex });
+    if (get().currentUser) pushPrefs(get().authToken, { carColor: hex });
+  },
+  carName: loadCarName(),
+  carInAccount: false,
+  setCarName: (name) => {
+    const clean = name.slice(0, 20);
+    try { localStorage.setItem(CAR_NAME_KEY, clean); } catch { /* sin almacenamiento */ }
+    set({ carName: clean });
+    // Se escribe letra por letra: se guarda en la cuenta al hacer una pausa.
+    clearTimeout(carNameTimer);
+    if (get().currentUser) carNameTimer = setTimeout(() => pushPrefs(get().authToken, { carName: clean }), 600);
+  },
+
   sheetRequest: null,
   setSheetRequest: (sheet) => set({ sheetRequest: sheet }),
 
@@ -673,6 +713,19 @@ export const useStore = create<AppState>((set, get) => ({
       set({ myAdapters: adapters, filteredStations: computeFiltered(get().stations, get().filters, get().selectedVehicle, adapters) });
     }
     if (adapters.length !== serverAdapters.length) pushPrefs(token, { myAdapters: adapters });
+    // Color y nombre del auto: manda la cuenta; si aún no tiene, sube lo local.
+    // (undefined = la base todavía no tiene las columnas.)
+    const inAccount = user.carColor !== undefined;
+    set({ carInAccount: inAccount });
+    if (!inAccount) return;
+    if (user.carColor || user.carName) {
+      const color = CAR_COLORS.some((c) => c.hex === user.carColor) ? user.carColor! : DEFAULT_CAR_COLOR;
+      const name = user.carName ?? '';
+      try { localStorage.setItem(CAR_COLOR_KEY, color); localStorage.setItem(CAR_NAME_KEY, name); } catch { /* sin almacenamiento */ }
+      set({ carColor: color, carName: name });
+    } else if (get().carColor !== DEFAULT_CAR_COLOR || get().carName) {
+      pushPrefs(token, { carColor: get().carColor, carName: get().carName });
+    }
   },
 
   isAdminAuthenticated: localStorage.getItem('ev_admin_auth') === '1',
@@ -734,7 +787,7 @@ export const useStore = create<AppState>((set, get) => ({
   logoutUser: () => {
     localStorage.removeItem('ev_auth_token');
     localStorage.removeItem('ev_admin_auth');
-    set({ authToken: null, currentUser: null, isAdminAuthenticated: false, myStations: null });
+    set({ authToken: null, currentUser: null, isAdminAuthenticated: false, myStations: null, carInAccount: false });
   },
 
   loadCurrentUser: async () => {
@@ -867,4 +920,13 @@ export function ocmStationToLocal(ocm: import('../utils/ocm').OCMStation): Charg
     network: ocm.OperatorInfo?.Title ?? 'Desconocido',
     access: 'public',
   };
+}
+
+// Si el color o el nombre del auto cambian en otra pestaña (p. ej. el perfil
+// con el panel de admin abierto al lado), se actualizan aquí sin recargar.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === CAR_COLOR_KEY) useStore.setState({ carColor: loadCarColor() });
+    else if (e.key === CAR_NAME_KEY) useStore.setState({ carName: loadCarName() });
+  });
 }

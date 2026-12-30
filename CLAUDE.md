@@ -1108,6 +1108,39 @@ Panel: en Pendientes, cada estación nueva tiene botón **Editar**
 desplegable "Evidencia de la investigación" (`/api/stations/pending` ahora
 devuelve `status` y `verificationLog` de las nuevas). Sin migración.
 
+**Avatares 3D de los autos (30 dic 2026, rama `claude/bold-knuth-b5jcue`,
+PR #60, probado por Rafa en la vista previa de la rama y publicado en prod el
+30 dic 2026 con su visto bueno)**: ilustraciones propias sin
+logotipos (generadas con ElevenLabs) para 12 modelos: los 8 con ficha
+verificada (BYD D1, Yuan Pro, Changan CS55 iDD, Nevo Q05, Deepal S07, Lexus
+RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
+- Dos imágenes por auto en `public/autos/`: `<nombre>.webp` (de frente) y
+  `<nombre>-top.webp` (**en planta**, para el mapa: Rafa rechazó la vista 3/4
+  ahí). `src/data/vehicleAvatars.ts` las busca por marca + modelo (todos los
+  años del modelo comparten avatar).
+- **El color no gasta créditos**: la pintura viene en verde puro y
+  `utils/carPaint.ts` la cambia en el teléfono. Un modelo nuevo debe generarse
+  igual: pintura verde uniforme, todo lo demás gris o negro, fondo transparente.
+- Perfil → Mi auto (`mobile/CarAvatar.tsx`, `CarGarage`): tarjeta baja (128 px;
+  Rafa rechazó una más grande) con fondo de estudio verde oscuro;
+  "Personalizar" abre 8 colores y nombre (máx. 20).
+- **El color y el nombre son de cada usuario**: `users.car_color` y
+  `users.car_name` (`PATCH /api/auth/me`, manda la cuenta), y sin cuenta en
+  `localStorage`. Panel → Usuarios muestra el auto de cada quien como lo
+  personalizó (`admin/UserCar.tsx`) y, en Vehículos, cada modelo (tarjeta y
+  ventana Editar) lista los autos de sus usuarios (`ModelOwners`); el del
+  propio admin sale de su dispositivo, al instante. El catálogo (panel → Vehículos y lista de Filtros)
+  muestra modelos, no autos de alguien: siempre en plata (`CATALOG_COLOR`);
+  solo el auto elegido por uno sale con su color. Rafa rechazó que todo el
+  catálogo tomara el color de Mi auto.
+- Mapa: el auto reemplaza al punto azul, gira con `userHeading` y mide 30 px,
+  como un pin (a 48 px le pareció muy grande). Un modelo sin avatar sigue con
+  el punto azul y el ícono genérico.
+- Si el admin subió una foto del modelo, en las listas manda la foto.
+- **Migración manual**: `docs/migracion-color-auto.sql` — aplicada a
+  `ev-guatemala-db-staging` y `ev-guatemala-db` (30 dic 2026, vía MCP, con el
+  sí de Rafa) — no repetir.
+
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
 a usuarios con sesión (admin o normal) — un visitante anónimo no tiene forma

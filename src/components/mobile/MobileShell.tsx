@@ -15,6 +15,8 @@ import { countAppOpen, markCommunityOffered, shouldOfferCommunity, type Communit
 import IdentityVerifyModal from '../IdentityVerifyModal';
 import VerifiedBadge from '../VerifiedBadge';
 import { MyStationsSection, StaleStatusSheetContent } from './MyStations';
+import { CarGarage } from './CarAvatar';
+import { avatarFor } from '../../data/vehicleAvatars';
 import { findStaleStation } from './ownerStatus';
 import {
   Icon, STATUS_LABEL, TYPE_COLOR, TYPE_LABEL,
@@ -433,15 +435,19 @@ export default function MobileShell() {
             </button>
           )}
           <div className="m-sect">Mi auto</div>
-          <button type="button" className="m-cta m-myauto" onClick={() => setSheet('filters')}>
-            <span className="ic">{Icon.car}</span>
-            {selectedVehicle ? (
-              <span><b>{selectedVehicle.brand} {selectedVehicle.model}</b><small>{currentUser ? 'Guardado en tu cuenta · ' : ''}{myAdapters.length ? `Con adaptador: ${myAdapters.map(connectorName).join(', ')}` : 'El mapa te muestra dónde puede cargar'}</small></span>
-            ) : (
-              <span><b>Elige tu auto</b><small>Y el mapa te muestra solo dónde puede cargar</small></span>
-            )}
-            <span className="go">{selectedVehicle ? 'Cambiar' : Icon.chevR}</span>
-          </button>
+          {avatarFor(selectedVehicle) ? (
+            <CarGarage onChange={() => setSheet('filters')} />
+          ) : (
+            <button type="button" className="m-cta m-myauto" onClick={() => setSheet('filters')}>
+              <span className="ic">{Icon.car}</span>
+              {selectedVehicle ? (
+                <span><b>{selectedVehicle.brand} {selectedVehicle.model}</b><small>{currentUser ? 'Guardado en tu cuenta · ' : ''}{myAdapters.length ? `Con adaptador: ${myAdapters.map(connectorName).join(', ')}` : 'El mapa te muestra dónde puede cargar'}</small></span>
+              ) : (
+                <span><b>Elige tu auto</b><small>Y el mapa te muestra solo dónde puede cargar</small></span>
+              )}
+              <span className="go">{selectedVehicle ? 'Cambiar' : Icon.chevR}</span>
+            </button>
+          )}
           <div className="m-sect">Comunidad</div>
           <CommunityPromo source="perfil" />
           <HostPromo onOpen={() => setSheet('host')} />

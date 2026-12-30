@@ -1662,6 +1662,9 @@ interface UserRecord {
   savedIds?: string[];
   /** Adaptadores propios del conductor: conectores de ESTACIÓN que puede usar. */
   myAdapters?: string[];
+  /** null = sin elegir; undefined = la base aún no tiene la columna. */
+  carColor?: string | null;
+  carName?: string | null;
 }
 
 type IdentityStatus = 'none' | 'pending' | 'verified' | 'rejected';
@@ -1682,6 +1685,8 @@ interface UserRow {
   identity_note?: string | null;
   vehicle_id?: string | null;          // migración oct 2026 (docs/migracion-mi-auto.sql)
   saved_station_ids?: string | null;   // JSON: ["id1","id2"]
+  car_color?: string | null;           // migración dic 2026 (docs/migracion-color-auto.sql)
+  car_name?: string | null;
   my_adapters?: string | null;         // JSON: ["GBT"] (docs/migracion-mis-adaptadores.sql)
 }
 
@@ -1702,6 +1707,8 @@ function rowToUser(r: UserRow): UserRecord {
     vehicleId: r.vehicle_id ?? undefined,
     savedIds: parseSavedIds(r.saved_station_ids),
     myAdapters: parseAdapters(r.my_adapters),
+    carColor: r.car_color,
+    carName: r.car_name,
   };
 }
 
@@ -1841,6 +1848,7 @@ function meResponse(user: UserRecord) {
   return {
     email: user.email, name: user.name, phone: user.phone, role: user.role, subscriptionEnd: user.subscriptionEnd,
     vehicleId: user.vehicleId ?? null, savedIds: user.savedIds ?? [], myAdapters: user.myAdapters ?? [],
+    carColor: user.carColor, carName: user.carName,
     identityStatus: user.identityStatus,
     identityPlate: user.identityPlate ? formatPlate(user.identityPlate) : undefined,
     identityNote: user.identityNote,
@@ -1850,7 +1858,7 @@ function meResponse(user: UserRecord) {
 async function handleUpdateProfile(request: Request, env: Env): Promise<Response> {
   const user = await getUserFromToken(request, env);
   if (!user) return apiError('No autenticado', 401);
-  const body = await request.json() as { name?: string; phone?: string; vehicleId?: string | null; savedIds?: unknown; myAdapters?: unknown };
+  const body = await request.json() as { name?: string; phone?: string; vehicleId?: string | null; savedIds?: unknown; myAdapters?: unknown; carColor?: unknown; carName?: unknown };
 
   const name = body.name !== undefined ? body.name.trim() : user.name;
   if (!name) return apiError('El nombre es requerido');
@@ -1879,6 +1887,18 @@ async function handleUpdateProfile(request: Request, env: Env): Promise<Response
     myAdapters = sanitizeAdapters(body.myAdapters);
   }
 
+  // Color y nombre con que el usuario personaliza su auto (dic 2026).
+  let carColor = user.carColor;
+  if (body.carColor !== undefined) {
+    if (typeof body.carColor !== 'string' || !/^#[0-9a-f]{6}$/.test(body.carColor)) return apiError('Color inválido');
+    carColor = body.carColor;
+  }
+  let carName = user.carName;
+  if (body.carName !== undefined) {
+    if (typeof body.carName !== 'string') return apiError('Nombre del auto inválido');
+    carName = body.carName.trim().slice(0, 20) || null;
+  }
+
   if (body.name !== undefined || body.phone !== undefined) await saveUser({ ...user, name, phone: phone ?? undefined }, env);
   if ((body.vehicleId !== undefined || body.savedIds !== undefined) && env.DB) {
     try {
@@ -1899,7 +1919,15 @@ async function handleUpdateProfile(request: Request, env: Env): Promise<Response
       return apiError('Preferencias no disponibles todavía', 503);
     }
   }
-  return json(meResponse({ ...user, name, phone: phone ?? undefined, vehicleId, savedIds, myAdapters }));
+  if ((body.carColor !== undefined || body.carName !== undefined) && env.DB) {
+    try {
+      await env.DB.prepare('UPDATE users SET car_color = ?, car_name = ? WHERE email = ?')
+        .bind(carColor ?? null, carName ?? null, user.email.toLowerCase().trim()).run();
+    } catch {
+      return apiError('Preferencias no disponibles todavía', 503);
+    }
+  }
+  return json(meResponse({ ...user, name, phone: phone ?? undefined, vehicleId, savedIds, myAdapters, carColor, carName }));
 }
 
 async function handleChangePassword(request: Request, env: Env): Promise<Response> {
@@ -1965,11 +1993,12 @@ async function handleListUsers(request: Request, env: Env): Promise<Response> {
   if (!env.DB) return json([]);
 
   const { results } = await env.DB.prepare(
-    `SELECT email, name, phone, role, created_at, subscription_end, identity_status, identity_plate, identity_verified_at
-     FROM users WHERE account_status = 'active' ORDER BY created_at`
+    // "*" y no la lista de columnas: si falta car_color/car_name la lista no se cae.
+    `SELECT * FROM users WHERE account_status = 'active' ORDER BY created_at`
   ).all<{
     email: string; name: string; phone: string | null; role: string; created_at: string; subscription_end: string | null;
     identity_status: string | null; identity_plate: string | null; identity_verified_at: string | null;
+    vehicle_id?: string | null; car_color?: string | null; car_name?: string | null;
   }>();
 
   return json(results.map(u => ({
@@ -1982,6 +2011,9 @@ async function handleListUsers(request: Request, env: Env): Promise<Response> {
     identityStatus: u.identity_status ?? 'none',
     identityPlate: u.identity_plate ? formatPlate(u.identity_plate) : undefined,
     identityVerifiedAt: u.identity_verified_at ?? undefined,
+    vehicleId: u.vehicle_id ?? undefined,
+    carColor: u.car_color ?? undefined,
+    carName: u.car_name ?? undefined,
   })));
 }
 

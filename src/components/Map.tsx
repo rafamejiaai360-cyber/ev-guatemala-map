@@ -11,6 +11,8 @@ import { requestCompass, useCompassWhenLocated } from './mobile/heading';
 import type { ChargerStation } from '../types';
 import { stationKind } from '../utils/stationKind';
 import { TYPE_LABEL } from './mobile/shared';
+import { avatarFor } from '../data/vehicleAvatars';
+import { usePaintedCar } from '../utils/carPaint';
 
 const isTouch = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 
@@ -77,6 +79,17 @@ const userIcon = L.divIcon({
   iconSize: [56, 56],
   iconAnchor: [28, 28],
 });
+
+// Con "Mi auto" elegido (y si ese modelo tiene avatar), el usuario se ve como su
+// propio auto en planta, del color que eligió, en lugar del punto azul.
+function makeCarIcon(src: string) {
+  return L.divIcon({
+    className: 'ev-me-wrap',
+    html: `<div class="ev-me car"><span class="ev-me-cone"></span><img class="ev-me-car" src="${src}" alt="" draggable="false"></div>`,
+    iconSize: [56, 56],
+    iconAnchor: [28, 28],
+  });
+}
 
 const CONNECTOR_LEVEL_STYLE: Record<string, React.CSSProperties> = {
   DC: { background: '#fef3c7', color: '#92400e' },
@@ -522,7 +535,9 @@ function CompassStarter() {
 }
 
 function UserMarker() {
-  const { userLocation, userHeading } = useStore();
+  const { userLocation, userHeading, selectedVehicle, carColor } = useStore();
+  const carSrc = usePaintedCar(avatarFor(selectedVehicle)?.top, carColor, 96);
+  const icon = useMemo(() => (carSrc ? makeCarIcon(carSrc) : userIcon), [carSrc]);
   const bearing = useMapBearing();
   const ref = useRef<L.Marker | null>(null);
   const angleRef = useRef<number | null>(null);
@@ -530,7 +545,8 @@ function UserMarker() {
   // giran con el mapa, así que hay que sumarlo). El ángulo se acumula sin
   // "dar la vuelta" en 360° para que la animación tome siempre el giro corto.
   useEffect(() => {
-    const cone = ref.current?.getElement()?.querySelector<HTMLElement>('.ev-me-cone');
+    const el = ref.current?.getElement();
+    const cone = el?.querySelector<HTMLElement>('.ev-me-cone');
     if (!cone) return;
     if (userHeading == null) { cone.style.opacity = '0'; return; }
     const want = (userHeading + bearing) % 360;
@@ -539,10 +555,12 @@ function UserMarker() {
     angleRef.current = next;
     cone.style.opacity = '1';
     cone.style.transform = `rotate(${next}deg)`;
-  }, [userHeading, bearing, userLocation]);
+    const car = el?.querySelector<HTMLElement>('.ev-me-car');
+    if (car) car.style.transform = `rotate(${next}deg)`;
+  }, [userHeading, bearing, userLocation, icon]);
   if (!userLocation) return null;
   return (
-    <Marker ref={ref} position={[userLocation.lat, userLocation.lng]} icon={userIcon} zIndexOffset={2000}>
+    <Marker ref={ref} position={[userLocation.lat, userLocation.lng]} icon={icon} zIndexOffset={2000}>
       <Popup>
         <div className="text-xs text-gray-700 px-1 py-0.5 font-medium">Tu ubicación</div>
       </Popup>

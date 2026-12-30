@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useStore } from '../store/useStore';
-import type { ChargerStatus, ConnectorType, ChargerLevel, StationType } from '../types';
+import type { ChargerStatus, ConnectorType, ChargerLevel, StationType  } from '../types';
 import AdaptersField, { adaptersError, cleanAdapters, type AdaptersValue } from './AdaptersField';
 import PriceField from './PriceField';
 import { formatPrice, parsePriceInput, PRICE_ERROR } from '../utils/price';
@@ -8,6 +8,7 @@ import { connectorName } from './mobile/shared';
 import type { ChargerStation } from '../types';
 import EditStationModal from './EditStationModal';
 import VehiclesTab from './admin/VehiclesTab';
+import { UserCar } from './admin/UserCar';
 import IdentityTab from './admin/IdentityTab';
 import ReportsTab from './admin/ReportsTab';
 import { ADMIN_STATUS_OPTIONS } from '../utils/stationStatus';
@@ -30,6 +31,9 @@ interface UserInfo {
   identityStatus?: 'none' | 'pending' | 'verified' | 'rejected';
   identityPlate?: string;
   identityVerifiedAt?: string;
+  vehicleId?: string;
+  carColor?: string;
+  carName?: string;
 }
 
 interface TermsAcceptance {
@@ -851,7 +855,8 @@ function PendingTab() {
 // ─── Users Tab ────────────────────────────────────────────────────────────────
 
 function UsersTab() {
-  const { authToken, currentUser } = useStore();
+  const { authToken, currentUser, vehicleCatalog } = useStore();
+  const carOf = (u: UserInfo) => vehicleCatalog.find((v) => v.id === u.vehicleId);
   const [users, setUsers] = useState<UserInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
@@ -1050,6 +1055,7 @@ function UsersTab() {
                   </div>
                 )}
                 {user.identityStatus === 'pending' && <div className="text-xs text-amber-600">Verificación de identidad en revisión</div>}
+                {carOf(user) && <UserCar user={user} vehicle={carOf(user)!} />}
                 <div className="text-xs text-gray-400 mt-0.5">
                   Registro: {new Date(user.createdAt).toLocaleDateString('es-GT')}
                   {user.subscriptionEnd && (

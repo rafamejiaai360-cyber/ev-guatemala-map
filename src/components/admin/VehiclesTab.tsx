@@ -1,3 +1,6 @@
+import { CarThumb } from '../mobile/CarAvatar';
+import { avatarFor } from '../../data/vehicleAvatars';
+import { ModelOwners, type CarOwner } from './UserCar';
 import { useEffect, useState } from 'react';
 import { useStore } from '../../store/useStore';
 import type { ConnectorType, Vehicle } from '../../types';
@@ -37,6 +40,8 @@ export default function VehiclesTab() {
   const [show, setShow] = useState<'all' | 'verified' | 'pending'>('all');
   // Autos eliminados (status='hidden' en D1): no se borran de verdad, para
   // poder restaurarlos si se eliminaron por error.
+  // Para mostrar en cada modelo los autos de los usuarios, como los personalizaron.
+  const [owners, setOwners] = useState<CarOwner[]>([]);
   const [removed, setRemoved] = useState<Vehicle[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -53,6 +58,15 @@ export default function VehiclesTab() {
       .then((r) => (r.ok ? r.json() : []))
       .then((rows) => { if (alive) { if (Array.isArray(rows)) setProposals(rows as Proposal[]); setLoading(false); } })
       .catch(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [authToken]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/auth/users', { headers: { Authorization: `Bearer ${authToken}` } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => { if (alive && Array.isArray(rows)) setOwners(rows as CarOwner[]); })
+      .catch(() => { /* sin esta lista el catálogo funciona igual */ });
     return () => { alive = false; };
   }, [authToken]);
 
@@ -188,7 +202,7 @@ export default function VehiclesTab() {
             <div key={v.id} className={`bg-white rounded-xl border p-3 ${v.verified ? 'border-green-200' : 'border-gray-200'}`}>
               <div className="flex items-start gap-3">
                 <div className="w-16 h-12 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 flex items-center justify-center text-gray-400 text-[10px]">
-                  {v.image_url ? <img src={v.image_url} alt="" className="w-full h-full object-cover" /> : 'Sin foto'}
+                  {v.image_url ? <img src={v.image_url} alt="" className="w-full h-full object-cover" /> : <CarThumb vehicle={v} fallback="Sin foto" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-gray-900 leading-snug break-words">
@@ -206,6 +220,7 @@ export default function VehiclesTab() {
                   </p>
                 </div>
               </div>
+              <ModelOwners vehicle={v} users={owners} />
               <div className="flex gap-2 mt-3">
                 <button onClick={() => setEditing(v)} className="flex-1 text-xs py-2 rounded-full bg-gray-100 text-gray-800 font-medium">Editar</button>
                 <button disabled={busyId === v.id} onClick={() => setVisibility(v, true)} className="flex-1 text-xs py-2 rounded-full bg-red-50 text-red-600 font-medium disabled:opacity-50">Eliminar</button>
@@ -233,6 +248,7 @@ export default function VehiclesTab() {
       {editing && (
         <VehicleEditor
           vehicle={editing === 'new' ? null : editing}
+          owners={owners}
           onClose={() => setEditing(null)}
           onSaved={async (name) => { setEditing(null); await Promise.all([loadVehicles(), loadRemoved()]); flash(`${name} guardado`); }}
         />
@@ -268,7 +284,7 @@ async function resizeImage(file: File): Promise<{ base64: string; mime: string }
   return { base64: dataUrl.split(',')[1], mime: 'image/jpeg' };
 }
 
-function VehicleEditor({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null; onClose: () => void; onSaved: (name: string) => void }) {
+function VehicleEditor({ vehicle, owners, onClose, onSaved }: { vehicle: Vehicle | null; owners: CarOwner[]; onClose: () => void; onSaved: (name: string) => void }) {
   const { authToken } = useStore();
   const [brand, setBrand] = useState(vehicle?.brand ?? '');
   const [model, setModel] = useState(vehicle?.model ?? '');
@@ -340,7 +356,7 @@ function VehicleEditor({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null;
 
         <div className="flex items-center gap-3">
           <div className="w-28 h-20 rounded-xl bg-gray-100 overflow-hidden flex items-center justify-center text-xs text-gray-400">
-            {currentPhoto ? <img src={currentPhoto} alt="" className="w-full h-full object-cover" /> : 'Sin foto'}
+            {currentPhoto ? <img src={currentPhoto} alt="" className="w-full h-full object-cover" /> : <CarThumb vehicle={{ brand, model }} fallback="Sin foto" />}
           </div>
           <div className="space-y-1.5">
             <label className="inline-block text-xs px-3 py-1.5 rounded-lg bg-gray-900 text-white font-medium cursor-pointer">
@@ -350,9 +366,11 @@ function VehicleEditor({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null;
             {currentPhoto && (
               <button type="button" onClick={() => { setPhoto(null); setRemovePhoto(true); }} className="block text-xs text-red-600">Quitar foto</button>
             )}
-            <p className="text-[11px] text-gray-400 max-w-[220px]">Usa solo fotos propias o con permiso de la marca o agencia.</p>
+            <p className="text-[11px] text-gray-400 max-w-[220px]">{!currentPhoto && avatarFor({ brand, model }) ? 'Ilustración 3D del modelo, en color neutro. Si subes una foto, la reemplaza. ' : ''}Usa solo fotos propias o con permiso de la marca o agencia.</p>
           </div>
         </div>
+
+        {vehicle && <ModelOwners vehicle={vehicle} users={owners} />}
 
         <div className="grid grid-cols-2 gap-3">
           <div><label className={label} htmlFor="ve-brand">Marca</label><input id="ve-brand" className={input} value={brand} onChange={(e) => setBrand(e.target.value)} /></div>
