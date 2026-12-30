@@ -961,15 +961,18 @@ html[data-theme="dark"] .m-follow-alert button.pri, html[data-theme="dark"] .m-f
 /* En el mapa: el auto visto desde arriba, girado hacia donde va. Mide como un
    pin de estación (30 px) para no tapar lo que hay alrededor. */
 .ev-me-car { position: absolute; left: 50%; top: 50%; height: 30px; width: auto; max-width: none; translate: -50% -50%; transition: transform .35s ease-out; pointer-events: auto; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
-/* Resplandor que se enciende y se apaga poco a poco para ubicar el auto de un
-   vistazo. Solo anima opacidad y escala (lo más liviano para el teléfono) y no
-   recibe toques: los pines de alrededor siguen funcionando. */
-.ev-me-glow, .ev-me-ring { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; }
-.ev-me-glow { --glow: 72, 78, 86; background: radial-gradient(closest-side, rgba(var(--glow), .72) 22%, rgba(var(--glow), .36) 52%, rgba(var(--glow), .1) 78%, transparent); opacity: .6; animation: ev-glow 1.7s ease-in-out infinite alternate; }
-.ev-me.route .ev-me-glow { width: 124px; height: 124px; margin: -62px 0 0 -62px; }
-.ev-me-ring { border: 3px solid #50565e; box-sizing: border-box; opacity: 0; }
+/* Anillos finos que salen del auto hacia afuera, uno tras otro, y se apagan
+   poco a poco, para ubicarlo de un vistazo. Solo animan opacidad y escala (lo
+   más liviano para el teléfono) y no reciben toques: los pines de alrededor
+   siguen funcionando. */
+.ev-me-wave, .ev-me-ring { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; box-sizing: border-box; border: 2.25px solid #3a3f45; opacity: 0; }
+.ev-me-wave { animation: ev-wave 4.2s linear infinite; }
+.ev-me-wave:nth-child(2) { animation-delay: -1.4s; }
+.ev-me-wave:nth-child(3) { animation-delay: -2.8s; }
+.ev-me.route .ev-me-wave { width: 150px; height: 150px; margin: -75px 0 0 -75px; }
+.ev-me-ring { border-width: 3px; }
 .ev-me-ring.go { animation: ev-ring .95s ease-out 3; }
-html[data-theme="dark"] .ev-me-glow { --glow: 255, 255, 255; }
-html[data-theme="dark"] .ev-me-ring { border-color: #fff; }
-@keyframes ev-glow { from { opacity: .06; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
-@keyframes ev-ring { from { opacity: .9; transform: scale(.35); } to { opacity: 0; transform: scale(1.7); } }
+html[data-theme="dark"] .ev-me-wave, html[data-theme="dark"] .ev-me-ring { border-color: #fff; }
+@media (prefers-reduced-motion: reduce) { .ev-me-wave:first-child { opacity: .6; transform: scale(.6); } }
+@keyframes ev-wave { 0% { opacity: 0; transform: scale(.2); } 20% { opacity: 1; } 60% { opacity: .7; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes ev-ring { from { opacity: .9; transform: scale(.35); } to { opacity: 0; transform: scale(1.45); } }

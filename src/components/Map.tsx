@@ -85,7 +85,7 @@ const userIcon = L.divIcon({
 function makeCarIcon(src: string) {
   return L.divIcon({
     className: 'ev-me-wrap',
-    html: `<div class="ev-me car"><span class="ev-me-glow"></span><span class="ev-me-ring"></span><span class="ev-me-cone"></span><img class="ev-me-car" src="${src}" alt="" draggable="false"></div>`,
+    html: `<div class="ev-me car"><span class="ev-me-wave"></span><span class="ev-me-wave"></span><span class="ev-me-wave"></span><span class="ev-me-ring"></span><span class="ev-me-cone"></span><img class="ev-me-car" src="${src}" alt="" draggable="false"></div>`,
     iconSize: [56, 56],
     iconAnchor: [28, 28],
   });
@@ -558,7 +558,7 @@ function UserMarker() {
     const car = el?.querySelector<HTMLElement>('.ev-me-car');
     if (car) car.style.transform = `rotate(${next}deg)`;
   }, [userHeading, bearing, userLocation, icon]);
-  // Resplandor del auto: "respira" solo; en modo ruta es más amplio.
+  // Anillos del auto: salen solos del centro; en modo ruta llegan más lejos.
   const located = userLocation != null;
   useEffect(() => {
     ref.current?.getElement()?.querySelector('.ev-me')?.classList.toggle('route', routeMode);
