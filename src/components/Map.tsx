@@ -550,16 +550,17 @@ function UserMarker() {
   useEffect(() => {
     const el = ref.current?.getElement();
     const cone = el?.querySelector<HTMLElement>('.ev-me-cone');
-    el?.querySelector('.ev-me')?.classList.toggle('heading', userHeading != null);
     if (!cone) return;
-    if (userHeading == null) { cone.style.opacity = '0'; return; }
+    const car = el?.querySelector<HTMLElement>('.ev-me-car');
+    // Sin dirección conocida (al abrir la app; en iPhone, hasta el primer toque)
+    // el auto mira hacia arriba y sus faros también; el haz del punto se oculta.
+    if (userHeading == null) { cone.style.opacity = car ? '1' : '0'; return; }
     const want = (userHeading + bearing) % 360;
     const prev = angleRef.current;
     const next = prev == null ? want : prev + ((((want - prev) % 360) + 540) % 360) - 180;
     angleRef.current = next;
     cone.style.opacity = '1';
     cone.style.transform = `rotate(${next}deg)`;
-    const car = el?.querySelector<HTMLElement>('.ev-me-car');
     if (car) car.style.transform = `rotate(${next}deg)`;
   }, [userHeading, bearing, userLocation, icon]);
   // En modo ruta los faros y los anillos llegan más lejos.
