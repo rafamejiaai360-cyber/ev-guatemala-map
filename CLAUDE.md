@@ -1149,7 +1149,8 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
   elegidos por Rafa entre varias opciones): con dirección conocida (modo ruta o
   brújula) el auto enciende sus faros (`HEADLIGHTS`, `.ev-me-beam`): azul de
   día (el naranja no se apreciaba), luz cálida de noche; reemplazan el haz
-  azul. Sin dirección se ven anillos finos (`.ev-me-wave`) que salen del centro.
+  azul; suaves, a pedido de Rafa. Siempre se ven anillos finos (`.ev-me-wave`)
+  que salen del centro.
   "Mi ubicación" o tocar el auto lanza 3 ondas (`.ev-me-ring`, `pulseMyCar`).
   Solo autos con avatar; respeta "reducir movimiento". Comparación:
   https://claude.ai/artifact/NvXFYpf6pGphGf8mQ4z2wE

@@ -549,7 +549,6 @@ function UserMarker() {
   useEffect(() => {
     const el = ref.current?.getElement();
     const cone = el?.querySelector<HTMLElement>('.ev-me-cone');
-    el?.querySelector('.ev-me')?.classList.toggle('heading', userHeading != null);
     if (!cone) return;
     if (userHeading == null) { cone.style.opacity = '0'; return; }
     const want = (userHeading + bearing) % 360;
