@@ -1160,8 +1160,8 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
   vieja `ev_theme` ya no se lee, así todos empiezan en automático. Selector en
   Perfil → Apariencia. El botón luna/sol (mapa y panel) fija lo contrario al
   teléfono; al volver a coincidir con él, regresa a `auto`.
-- **Botón "Solicitar verificación"** (30 dic 2026, PR #63, EN PRUEBA, pedido de
-  Rafa): proceso = dar de alta el auto → si dice "Ficha verificada",
+- **Botón "Solicitar verificación"** (30 dic 2026, PR #63, publicado en prod
+  con el sí de Rafa, pedido suyo): proceso = dar de alta el auto → si dice "Ficha verificada",
   personalizar; si no, solicitar la verificación. `mobile/VerifyCar.tsx` en
   Perfil → Mi auto y en Filtros (reemplaza "¿No está tu auto? Propónlo"). Usa la
   cola `vehicle_proposals`; con solicitud pendiente muestra "en revisión". Ojo:
