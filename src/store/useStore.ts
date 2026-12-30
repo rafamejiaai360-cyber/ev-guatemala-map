@@ -277,10 +277,11 @@ interface AppState {
   // (localStorage.ev_theme_mode); index.html la aplica antes de pintar.
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
-  // Lo que se ve ahora mismo. setDarkMode es el botón luna/sol: si lo pedido
-  // coincide con el teléfono, vuelve a 'auto'.
+  // Botón del mapa y del panel: automático → lo contrario al teléfono → lo
+  // igual al teléfono fijo → automático. Así el primer toque siempre se nota.
+  cycleThemeMode: () => void;
+  // Lo que se ve ahora mismo.
   darkMode: boolean;
-  setDarkMode: (on: boolean) => void;
 
   // Sidebar visibility (mobile)
   sidebarOpen: boolean;
@@ -642,7 +643,11 @@ export const useStore = create<AppState>((set, get) => ({
     set({ themeMode: mode, darkMode: dark });
   },
   darkMode: isDark(loadThemeMode()),
-  setDarkMode: (on) => get().setThemeMode(on === isDark('auto') ? 'auto' : on ? 'dark' : 'light'),
+  cycleThemeMode: () => {
+    const { themeMode, setThemeMode } = get();
+    const [same, other]: ThemeMode[] = isDark('auto') ? ['dark', 'light'] : ['light', 'dark'];
+    setThemeMode(themeMode === 'auto' ? other : themeMode === other ? same : 'auto');
+  },
   routeRadiusKm: loadRouteRadius(),
   setRouteRadiusKm: (km) => {
     try { localStorage.setItem('ev_route_radius', String(km)); } catch { /* sin almacenamiento */ }
