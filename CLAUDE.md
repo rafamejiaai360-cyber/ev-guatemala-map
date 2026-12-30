@@ -1136,9 +1136,9 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
   como un pin (a 48 px le pareció muy grande). Un modelo sin avatar sigue con
   el punto azul y el ícono genérico.
 - Si el admin subió una foto del modelo, en las listas manda la foto.
-- **Migración manual PENDIENTE** en staging y prod:
-  `docs/migracion-color-auto.sql`. Sin las columnas nada se rompe: color y
-  nombre quedan solo en el teléfono y en Usuarios sale "Color sin elegir".
+- **Migración manual**: `docs/migracion-color-auto.sql` — aplicada a
+  `ev-guatemala-db-staging` y `ev-guatemala-db` (30 dic 2026, vía MCP, con el
+  sí de Rafa) — no repetir.
 
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"
