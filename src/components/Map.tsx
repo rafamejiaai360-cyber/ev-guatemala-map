@@ -11,7 +11,7 @@ import { requestCompass, useCompassWhenLocated } from './mobile/heading';
 import type { ChargerStation } from '../types';
 import { stationKind } from '../utils/stationKind';
 import { TYPE_LABEL } from './mobile/shared';
-import { avatarFor } from '../data/vehicleAvatars';
+import { avatarFor, paintFor } from '../data/vehicleAvatars';
 import { usePaintedCar } from '../utils/carPaint';
 
 const isTouch = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
@@ -536,7 +536,7 @@ function CompassStarter() {
 
 function UserMarker() {
   const { userLocation, userHeading, selectedVehicle, carColor } = useStore();
-  const carSrc = usePaintedCar(avatarFor(selectedVehicle)?.top, carColor, 96);
+  const carSrc = usePaintedCar(avatarFor(selectedVehicle)?.top, paintFor(selectedVehicle, carColor).hex, 96);
   const icon = useMemo(() => (carSrc ? makeCarIcon(carSrc) : userIcon), [carSrc]);
   const bearing = useMapBearing();
   const ref = useRef<L.Marker | null>(null);

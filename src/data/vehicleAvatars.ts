@@ -20,12 +20,21 @@ const AVATARS: Record<string, string> = {
   'lexus rz440e': 'lexus-rz',
 };
 
-export function avatarFor(v: Pick<Vehicle, 'brand' | 'model'> | null | undefined): { front: string; top: string } | null {
-  const slug = v && AVATARS[`${v.brand} ${v.model}`.trim().toLowerCase().replace(/\s+/g, ' ')];
+type Model = Pick<Vehicle, 'brand' | 'model'> | null | undefined;
+
+function slugFor(v: Model): string | undefined {
+  return v ? AVATARS[`${v.brand} ${v.model}`.trim().toLowerCase().replace(/\s+/g, ' ')] : undefined;
+}
+
+export function avatarFor(v: Model): { front: string; top: string } | null {
+  const slug = slugFor(v);
   return slug ? { front: `/autos/${slug}.webp`, top: `/autos/${slug}-top.webp` } : null;
 }
 
-export const CAR_COLORS = [
+export interface CarColor { name: string; hex: string }
+
+/** Colores generales: para los modelos cuya paleta real aún no se ha confirmado. */
+export const CAR_COLORS: CarColor[] = [
   { name: 'Blanco', hex: '#f1f3f4' },
   { name: 'Plata', hex: '#a4abb2' },
   { name: 'Negro', hex: '#22252a' },
@@ -34,7 +43,36 @@ export const CAR_COLORS = [
   { name: 'Verde', hex: '#12b347' },
   { name: 'Rojo', hex: '#c9151e' },
   { name: 'Naranja', hex: '#f0701a' },
-] as const;
+];
+
+// Colores reales de fábrica, por modelo. Solo con fuente; el tono se midió en
+// las fotos oficiales. Todas las listas incluyen un blanco como primer color.
+const MODEL_COLORS: Record<string, CarColor[]> = {
+  // Skiing White, Time Grey y Malachite Darkcyan: configurador de BYD Guatemala
+  // (byd.com/gt/order/order-yuan-pro). Milky Gray-Green: configurador de BYD
+  // México. Obsidian Black: distribuidor BYD de Panamá (bydauto.pa).
+  'byd-yuan-pro': [
+    { name: 'Skiing White', hex: '#f1f3f4' },
+    { name: 'Time Grey', hex: '#7b7e85' },
+    { name: 'Malachite Darkcyan', hex: '#083d57' },
+    { name: 'Milky Gray-Green', hex: '#ccd6a4' },
+    { name: 'Obsidian Black', hex: '#22252a' },
+  ],
+};
+
+export function colorsFor(v: Model): CarColor[] {
+  return MODEL_COLORS[slugFor(v) ?? ''] ?? CAR_COLORS;
+}
+
+/** Color con el que se pinta ese modelo; si el guardado no existe para él, el primero. */
+export function paintFor(v: Model, hex: string | null | undefined): CarColor {
+  const list = colorsFor(v);
+  return list.find((c) => c.hex === hex) ?? list[0];
+}
+
+export function isCarColor(hex: string | null | undefined): hex is string {
+  return [CAR_COLORS, ...Object.values(MODEL_COLORS)].some((l) => l.some((c) => c.hex === hex));
+}
 
 export const DEFAULT_CAR_COLOR: string = CAR_COLORS[0].hex;
 /** Catálogo: ahí se muestra el modelo, no el auto de alguien. Siempre plata. */

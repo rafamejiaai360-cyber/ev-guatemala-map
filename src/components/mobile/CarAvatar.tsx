@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useStore } from '../../store/useStore';
 import type { Vehicle } from '../../types';
-import { CAR_COLORS, CATALOG_COLOR, avatarFor } from '../../data/vehicleAvatars';
+import { CATALOG_COLOR, avatarFor, colorsFor, paintFor } from '../../data/vehicleAvatars';
 import { usePaintedCar } from '../../utils/carPaint';
 import { connectorName } from './shared';
 
@@ -16,7 +16,8 @@ export function CarThumb({ vehicle, color = CATALOG_COLOR, fallback }: { vehicle
 export function CarGarage({ onChange }: { onChange: () => void }) {
   const { selectedVehicle: v, carColor, setCarColor, carName, setCarName, carInAccount, myAdapters } = useStore();
   const [editing, setEditing] = useState(false);
-  const src = usePaintedCar(avatarFor(v)?.front, carColor, 420);
+  const paint = paintFor(v, carColor);
+  const src = usePaintedCar(avatarFor(v)?.front, paint.hex, 420);
   if (!v) return null;
   const model = `${v.brand} ${v.model}`;
   const name = carName.trim();
@@ -37,12 +38,13 @@ export function CarGarage({ onChange }: { onChange: () => void }) {
       {editing && (
         <div className="m-garage-edit">
           <div className="m-garage-colors" role="group" aria-label="Color de tu auto">
-            {CAR_COLORS.map((c) => (
-              <button key={c.hex} type="button" aria-label={c.name} title={c.name} aria-pressed={carColor === c.hex} onClick={() => setCarColor(c.hex)}>
+            {colorsFor(v).map((c) => (
+              <button key={c.hex} type="button" aria-label={c.name} title={c.name} aria-pressed={paint.hex === c.hex} onClick={() => setCarColor(c.hex)}>
                 <i style={{ background: c.hex }} />
               </button>
             ))}
           </div>
+          <small aria-live="polite">Color: <b>{paint.name}</b></small>
           <input value={carName} maxLength={20} autoComplete="off" aria-label="Nombre de tu auto" placeholder="Ponle nombre a tu auto" onChange={(e) => setCarName(e.target.value)} />
           <small>{carInAccount ? 'Se guarda en tu cuenta.' : 'Se guarda en este teléfono.'}</small>
         </div>
