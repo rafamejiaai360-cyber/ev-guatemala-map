@@ -49,15 +49,12 @@ export const CAR_COLORS: CarColor[] = [
 // las fotos oficiales. El primero es siempre el blanco. El BYD D1 no
 // tiene lista confirmada y usa los colores generales.
 const MODEL_COLORS: Record<string, CarColor[]> = {
-  // Skiing White, Time Grey y Malachite Darkcyan: configurador de BYD Guatemala
-  // (byd.com/gt/order/order-yuan-pro). Milky Gray-Green: configurador de BYD
-  // México. Obsidian Black: distribuidor BYD de Panamá (bydauto.pa).
+  // Solo los tres que vende BYD Guatemala (byd.com/gt/order/order-yuan-pro),
+  // decisión de Rafa. Otros países tienen además verde claro y negro.
   'byd-yuan-pro': [
     { name: 'Skiing White', hex: '#f1f3f4' },
     { name: 'Time Grey', hex: '#7b7e85' },
     { name: 'Malachite Darkcyan', hex: '#083d57' },
-    { name: 'Milky Gray-Green', hex: '#ccd6a4' },
-    { name: 'Obsidian Black', hex: '#22252a' },
   ],
   // Fuente: BYD Guatemala (order-yuan-plus).
   'byd-atto3': [
