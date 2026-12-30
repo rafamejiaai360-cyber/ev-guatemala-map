@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useStore } from '../store/useStore';
-import type { ChargerStatus, ConnectorType, ChargerLevel, StationType , Vehicle } from '../types';
+import type { ChargerStatus, ConnectorType, ChargerLevel, StationType  } from '../types';
 import AdaptersField, { adaptersError, cleanAdapters, type AdaptersValue } from './AdaptersField';
 import PriceField from './PriceField';
 import { formatPrice, parsePriceInput, PRICE_ERROR } from '../utils/price';
@@ -8,8 +8,7 @@ import { connectorName } from './mobile/shared';
 import type { ChargerStation } from '../types';
 import EditStationModal from './EditStationModal';
 import VehiclesTab from './admin/VehiclesTab';
-import { CarThumb } from './mobile/CarAvatar';
-import { CAR_COLORS, DEFAULT_CAR_COLOR } from '../data/vehicleAvatars';
+import { UserCar } from './admin/UserCar';
 import IdentityTab from './admin/IdentityTab';
 import ReportsTab from './admin/ReportsTab';
 import { ADMIN_STATUS_OPTIONS } from '../utils/stationStatus';
@@ -855,26 +854,9 @@ function PendingTab() {
 
 // ─── Users Tab ────────────────────────────────────────────────────────────────
 
-// El auto de cada usuario, con el color y el nombre que él mismo eligió.
-function UserCar({ user, catalog }: { user: UserInfo; catalog: Vehicle[] }) {
-  const v = catalog.find((x) => x.id === user.vehicleId);
-  if (!v) return null;
-  const color = CAR_COLORS.find((c) => c.hex === user.carColor);
-  return (
-    <div className="flex items-center gap-2.5 my-1.5">
-      <div className="w-16 h-10 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 flex items-center justify-center text-gray-400 text-[10px]">
-        <CarThumb vehicle={v} color={color?.hex ?? DEFAULT_CAR_COLOR} fallback="Sin foto" />
-      </div>
-      <div className="min-w-0 text-xs">
-        <div className="font-medium text-gray-900 break-words">{user.carName || `${v.brand} ${v.model}`}</div>
-        <div className="text-gray-500">{user.carName && `${v.brand} ${v.model} · `}{color ? color.name : 'Color sin elegir'}</div>
-      </div>
-    </div>
-  );
-}
-
 function UsersTab() {
   const { authToken, currentUser, vehicleCatalog } = useStore();
+  const carOf = (u: UserInfo) => vehicleCatalog.find((v) => v.id === u.vehicleId);
   const [users, setUsers] = useState<UserInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
@@ -1073,7 +1055,7 @@ function UsersTab() {
                   </div>
                 )}
                 {user.identityStatus === 'pending' && <div className="text-xs text-amber-600">Verificación de identidad en revisión</div>}
-                <UserCar user={user} catalog={vehicleCatalog} />
+                {carOf(user) && <UserCar user={user} vehicle={carOf(user)!} />}
                 <div className="text-xs text-gray-400 mt-0.5">
                   Registro: {new Date(user.createdAt).toLocaleDateString('es-GT')}
                   {user.subscriptionEnd && (

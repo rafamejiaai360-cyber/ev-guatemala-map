@@ -1126,7 +1126,9 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
 - **El color y el nombre son de cada usuario**: `users.car_color` y
   `users.car_name` (`PATCH /api/auth/me`, manda la cuenta), y sin cuenta en
   `localStorage`. Panel → Usuarios muestra el auto de cada quien como lo
-  personalizó (`UserCar`). El catálogo (panel → Vehículos y lista de Filtros)
+  personalizó (`admin/UserCar.tsx`) y, en Vehículos, cada modelo (tarjeta y
+  ventana Editar) lista los autos de sus usuarios (`ModelOwners`); el del
+  propio admin sale de su dispositivo, al instante. El catálogo (panel → Vehículos y lista de Filtros)
   muestra modelos, no autos de alguien: siempre en plata (`CATALOG_COLOR`);
   solo el auto elegido por uno sale con su color. Rafa rechazó que todo el
   catálogo tomara el color de Mi auto.
