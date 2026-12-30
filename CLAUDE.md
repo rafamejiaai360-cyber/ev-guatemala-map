@@ -1166,7 +1166,7 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
   Perfil → Mi auto y en Filtros (reemplaza "¿No está tu auto? Propónlo"). Usa la
   cola `vehicle_proposals`; con solicitud pendiente muestra "en revisión". Ojo:
   aprobar NO crea el avatar, hay que generarlo aparte.
-- **Resto del catálogo** (30 dic 2026, EN PRUEBA, falta el sí de Rafa): 33
+- **Resto del catálogo** (30 dic 2026, PR #64, publicado en prod con el sí de Rafa): 33
   avatares más; 45 modelos en total. Falta solo el Porsche Cayenne (el generador
   bloqueó la imagen). Colores de fábrica de 31 de los 33 con la fuente anotada y
   tono APROXIMADO; BYD Seal U y JAC iEV7S sin lista confirmada (8 generales).
