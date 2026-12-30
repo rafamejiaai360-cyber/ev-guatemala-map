@@ -965,26 +965,26 @@ html[data-theme="dark"] .m-follow-alert button.pri, html[data-theme="dark"] .m-f
    día, luz cálida de noche) y los faros se encienden y atenúan poco a poco. Reemplazan
    el haz del punto azul. Suaves a propósito: conviven con los anillos. */
 .ev-me.car .ev-me-cone { background: none; -webkit-mask: none; mask: none; }
-.ev-me-beam { --b0: #005eff; --b1: #1f7bff; --b2: #5aa0ff; position: absolute; left: 50%; bottom: calc(50% + 9px); width: 66px; margin-left: -33px; overflow: visible; filter: blur(2.5px); animation: ev-beam 2.2s ease-in-out infinite alternate; }
+.ev-me-beam { --b0: #005eff; --b1: #1f7bff; --b2: #5aa0ff; position: absolute; left: 50%; bottom: calc(50% + 9px); width: 54px; margin-left: -27px; overflow: visible; filter: blur(3px); animation: ev-beam 3s ease-in-out infinite alternate; }
 html[data-theme="dark"] .ev-me-beam { --b0: #fffaf0; --b1: #fff0cf; --b2: #ffe9bd; }
 .ev-me-beam path { fill: url(#ev-beam); }
-.ev-me-beam stop { stop-color: var(--b0); stop-opacity: .62; }
-.ev-me-beam stop:nth-child(2) { stop-color: var(--b1); stop-opacity: .28; }
+.ev-me-beam stop { stop-color: var(--b0); stop-opacity: .5; }
+.ev-me-beam stop:nth-child(2) { stop-color: var(--b1); stop-opacity: .2; }
 .ev-me-beam stop:nth-child(3) { stop-color: var(--b2); stop-opacity: 0; }
-.ev-me.route .ev-me-beam { width: 84px; margin-left: -42px; }
-@keyframes ev-beam { from { opacity: .35; } to { opacity: 1; } }
+.ev-me.route .ev-me-beam { width: 68px; margin-left: -34px; }
+@keyframes ev-beam { from { opacity: .5; } to { opacity: 1; } }
 /* Anillos finos que salen del auto hacia afuera, uno tras otro, y se apagan
    poco a poco, para ubicarlo de un vistazo. Solo animan opacidad y escala (lo
    más liviano para el teléfono) y no reciben toques: los pines de alrededor
    siguen funcionando. */
-.ev-me-wave, .ev-me-ring { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; box-sizing: border-box; border: 2.25px solid #3a3f45; opacity: 0; }
-.ev-me-wave { animation: ev-wave 4.2s linear infinite; }
-.ev-me-wave:nth-child(2) { animation-delay: -1.4s; }
-.ev-me-wave:nth-child(3) { animation-delay: -2.8s; }
+.ev-me-wave, .ev-me-ring { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #3a3f45; opacity: 0; }
+.ev-me-wave { animation: ev-wave 6s linear infinite; }
+.ev-me-wave:nth-child(2) { animation-delay: -2s; }
+.ev-me-wave:nth-child(3) { animation-delay: -4s; }
 .ev-me.route .ev-me-wave { width: 150px; height: 150px; margin: -75px 0 0 -75px; }
 .ev-me-ring { border-width: 3px; }
 .ev-me-ring.go { animation: ev-ring .95s ease-out 3; }
 html[data-theme="dark"] .ev-me-wave, html[data-theme="dark"] .ev-me-ring { border-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ev-me-wave:first-child { opacity: .6; transform: scale(.6); } }
-@keyframes ev-wave { 0% { opacity: 0; transform: scale(.2); } 20% { opacity: .7; } 60% { opacity: .45; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes ev-wave { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: .42; } 60% { opacity: .22; } 100% { opacity: 0; transform: scale(1); } }
 @keyframes ev-ring { from { opacity: .9; transform: scale(.35); } to { opacity: 0; transform: scale(1.45); } }
