@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 // Debe cargarse después de Leaflet y antes de crear el mapa.
 import 'leaflet-rotate';
 import { useStore, vehicleFilterActive } from '../store/useStore';
+import ThemeButton from './ThemeButton';
 import { primeRouteSound } from './mobile/routeEngine';
 import { requestCompass, useCompassWhenLocated } from './mobile/heading';
 import type { ChargerStation } from '../types';
@@ -609,7 +610,7 @@ function ZoomControls() {
 function MobileMapTools() {
   const map = useMap();
   const locate = useLocate();
-  const { routeMode, setRouteMode, setRouteFollow, headingUp, setHeadingUp, filters, setFilters, selectedVehicle, setSheetRequest, darkMode, setDarkMode, openTripPlanner, tripView } = useStore();
+  const { routeMode, setRouteMode, setRouteFollow, headingUp, setHeadingUp, filters, setFilters, selectedVehicle, setSheetRequest, openTripPlanner, tripView } = useStore();
   const bearing = useMapBearing();
   // Enchufe = "Filtrar por mi auto". Sin auto (o con ficha sin conectores
   // confirmados) no hay nada que filtrar: abre "Filtros" para elegirlo.
@@ -668,20 +669,9 @@ function MobileMapTools() {
           <svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="6" r="2.2" /><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8" /></svg>
         </button>
       </div>
-      {/* Modo oscuro: botón pequeño de luna/sol, para manejar de noche. */}
+      {/* Apariencia: automático (A) / claro (sol) / oscuro (luna). */}
       <div className="m-tgroup m-glass m-tgroup-sm">
-        <button
-          type="button"
-          className="m-tbtn"
-          aria-label={darkMode ? 'Pasar a modo claro' : 'Pasar a modo oscuro'}
-          aria-pressed={darkMode}
-          title={darkMode ? 'Modo claro' : 'Modo oscuro'}
-          onClick={() => setDarkMode(!darkMode)}
-        >
-          {darkMode
-            ? <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></svg>
-            : <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>}
-        </button>
+        <ThemeButton className="m-tbtn" />
       </div>
       {/* Brújula: en modo ruta alterna "girar con mi dirección" / "norte
           arriba". La aguja roja siempre señala el norte real. */}

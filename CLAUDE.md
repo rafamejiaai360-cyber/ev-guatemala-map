@@ -1158,8 +1158,9 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
   `themeMode` = `auto` (por defecto, sigue `prefers-color-scheme` del teléfono y
   cambia en vivo) | `light` | `dark`, en `localStorage.ev_theme_mode`; la clave
   vieja `ev_theme` ya no se lee, así todos empiezan en automático. Selector en
-  Perfil → Apariencia. El botón luna/sol (mapa y panel) fija lo contrario al
-  teléfono; al volver a coincidir con él, regresa a `auto`.
+  Perfil → Apariencia. Botón del mapa y del panel (`ThemeButton.tsx`, PR #65, EN
+  PROD con el sí de Rafa): muestra el modo actual, A (automático), sol o luna, y
+  cada toque pasa al siguiente (`cycleThemeMode`).
 - **Botón "Solicitar verificación"** (30 dic 2026, PR #63, publicado en prod
   con el sí de Rafa, pedido suyo): proceso = dar de alta el auto → si dice "Ficha verificada",
   personalizar; si no, solicitar la verificación. `mobile/VerifyCar.tsx` en
