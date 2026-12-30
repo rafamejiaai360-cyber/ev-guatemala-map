@@ -1145,15 +1145,16 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
 - Mapa: el auto reemplaza al punto azul, gira con `userHeading` y mide 30 px,
   como un pin (a 48 px le pareció muy grande). Un modelo sin avatar sigue con
   el punto azul y el ícono genérico.
-- **Anillos de día, faros de noche** (30 dic 2026, PR #62, EN PRUEBA, idea de
-  Rafa tras comparar varias opciones): en modo claro salen del auto anillos
+- **Anillos de día, faros de noche** (30 dic 2026, PR #62, publicado en prod
+  con el sí de Rafa, idea suya tras comparar varias opciones): en modo claro salen del auto anillos
   finos y tenues (`.ev-me-wave`); en modo oscuro el auto enciende faros de luz
   cálida hacia donde va (`HEADLIGHTS`, `.ev-me-beam`). De noche sin dirección
   conocida se ven los anillos. "Mi ubicación" o tocar el auto lanza 3 ondas
   (`.ev-me-ring`, `pulseMyCar`). El protagonista es el auto: nada intenso. Solo
   autos con avatar; respeta "reducir movimiento". Comparación:
   https://claude.ai/artifact/NvXFYpf6pGphGf8mQ4z2wE
-- **Apariencia automática** (30 dic 2026, PR #62, EN PRUEBA, pedido de Rafa):
+- **Apariencia automática** (30 dic 2026, PR #62, publicado en prod con el
+  sí de Rafa, pedido suyo):
   `themeMode` = `auto` (por defecto, sigue `prefers-color-scheme` del teléfono y
   cambia en vivo) | `light` | `dark`, en `localStorage.ev_theme_mode`; la clave
   vieja `ev_theme` ya no se lee, así todos empiezan en automático. Selector en
