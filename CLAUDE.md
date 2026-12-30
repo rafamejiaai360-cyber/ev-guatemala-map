@@ -1120,18 +1120,23 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
 - **El color no gasta créditos**: la pintura viene en verde puro y
   `utils/carPaint.ts` la cambia en el teléfono. Un modelo nuevo debe generarse
   igual: pintura verde uniforme, todo lo demás gris o negro, fondo transparente.
-- Perfil → Mi auto (`mobile/CarAvatar.tsx`, `CarGarage`): **fila compacta**
-  (Rafa rechazó la primera versión, con el auto grande y fondo de escena);
-  "Personalizar" abre 8 colores y nombre (máx. 20). Solo en el teléfono
-  (`localStorage.ev_gt_car_color`, `ev_gt_car_name`), aún no en la cuenta: lo
-  elegido en el celular no aparece en la computadora.
-- `CarThumb` (lista de Filtros, y Vehículos del panel: lista y ventana Editar)
-  pinta todos los avatares con el color de Mi auto y se actualiza entre
-  pestañas (evento `storage`). Si el admin subió una foto, manda la foto.
+- Perfil → Mi auto (`mobile/CarAvatar.tsx`, `CarGarage`): tarjeta baja (128 px;
+  Rafa rechazó una más grande) con fondo de estudio verde oscuro;
+  "Personalizar" abre 8 colores y nombre (máx. 20).
+- **El color y el nombre son de cada usuario**: `users.car_color` y
+  `users.car_name` (`PATCH /api/auth/me`, manda la cuenta), y sin cuenta en
+  `localStorage`. Panel → Usuarios muestra el auto de cada quien como lo
+  personalizó (`UserCar`). El catálogo (panel → Vehículos y lista de Filtros)
+  muestra modelos, no autos de alguien: siempre en plata (`CATALOG_COLOR`);
+  solo el auto elegido por uno sale con su color. Rafa rechazó que todo el
+  catálogo tomara el color de Mi auto.
 - Mapa: el auto reemplaza al punto azul, gira con `userHeading` y mide 30 px,
   como un pin (a 48 px le pareció muy grande). Un modelo sin avatar sigue con
   el punto azul y el ícono genérico.
-- Sin migración.
+- Si el admin subió una foto del modelo, en las listas manda la foto.
+- **Migración manual PENDIENTE** en staging y prod:
+  `docs/migracion-color-auto.sql`. Sin las columnas nada se rompe: color y
+  nombre quedan solo en el teléfono y en Usuarios sale "Color sin elegir".
 
 **Hallazgo (no introducido por este cambio, documentado tal cual se encontró
 14 jul 2026)**: `Header.tsx` solo muestra el botón "Agregar/Proponer estación"

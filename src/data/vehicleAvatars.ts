@@ -37,3 +37,5 @@ export const CAR_COLORS = [
 ] as const;
 
 export const DEFAULT_CAR_COLOR: string = CAR_COLORS[0].hex;
+/** Catálogo: ahí se muestra el modelo, no el auto de alguien. Siempre plata. */
+export const CATALOG_COLOR: string = CAR_COLORS[1].hex;

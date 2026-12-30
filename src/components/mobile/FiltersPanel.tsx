@@ -156,11 +156,12 @@ export default function FiltersPanel({ onDone }: { onDone: () => void }) {
 }
 
 function VehicleRow({ v, selected, onPick }: { v: Vehicle; selected: boolean; onPick: () => void }) {
+  const carColor = useStore((s) => s.carColor);
   const confirmed = !!v.compatible_connectors?.length;
   return (
     <button type="button" className={`m-fp-vrow${selected ? ' sel' : ''}`} onClick={onPick} aria-pressed={selected}>
       <span className="thumb">
-        {v.image_url ? <img src={v.image_url} alt="" loading="lazy" /> : <CarThumb vehicle={v} fallback={CAR_ICON} />}
+        {v.image_url ? <img src={v.image_url} alt="" loading="lazy" /> : <CarThumb vehicle={v} color={selected ? carColor : undefined} fallback={CAR_ICON} />}
       </span>
       <span className="txt">
         <b>{v.brand} {v.model} <small>{v.year}</small>{v.verified && <em className="m-fp-ok">Ficha verificada</em>}</b>
