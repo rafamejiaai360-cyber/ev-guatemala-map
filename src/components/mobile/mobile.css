@@ -961,6 +961,19 @@ html[data-theme="dark"] .m-follow-alert button.pri, html[data-theme="dark"] .m-f
 /* En el mapa: el auto visto desde arriba, girado hacia donde va. Mide como un
    pin de estación (30 px) para no tapar lo que hay alrededor. */
 .ev-me-car { position: absolute; left: 50%; top: 50%; height: 30px; width: auto; max-width: none; translate: -50% -50%; transition: transform .35s ease-out; pointer-events: auto; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+/* Faros: cuando se conoce la dirección, el auto alumbra hacia donde va (azul de
+   día, luz cálida de noche) y los faros se encienden y atenúan poco a poco. Reemplazan
+   el haz del punto azul. Sin dirección se ven los anillos de abajo. */
+.ev-me.car .ev-me-cone { background: none; -webkit-mask: none; mask: none; }
+.ev-me-beam { --b0: #005eff; --b1: #1f7bff; --b2: #5aa0ff; position: absolute; left: 50%; bottom: calc(50% + 9px); width: 78px; margin-left: -39px; overflow: visible; filter: blur(1.5px); animation: ev-beam 2.2s ease-in-out infinite alternate; }
+html[data-theme="dark"] .ev-me-beam { --b0: #fffaf0; --b1: #fff0cf; --b2: #ffe9bd; }
+.ev-me-beam path { fill: url(#ev-beam); }
+.ev-me-beam stop { stop-color: var(--b0); stop-opacity: .95; }
+.ev-me-beam stop:nth-child(2) { stop-color: var(--b1); stop-opacity: .5; }
+.ev-me-beam stop:nth-child(3) { stop-color: var(--b2); stop-opacity: 0; }
+.ev-me.route .ev-me-beam { width: 100px; margin-left: -50px; }
+.ev-me.heading .ev-me-wave { display: none; }
+@keyframes ev-beam { from { opacity: .3; } to { opacity: 1; } }
 /* Anillos finos que salen del auto hacia afuera, uno tras otro, y se apagan
    poco a poco, para ubicarlo de un vistazo. Solo animan opacidad y escala (lo
    más liviano para el teléfono) y no reciben toques: los pines de alrededor
