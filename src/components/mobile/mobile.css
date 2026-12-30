@@ -439,8 +439,14 @@
 .m-fp-foot { display: flex; gap: 8px; position: sticky; bottom: 0; padding-top: 4px; background: var(--page); }
 .m-fp-foot .m-btn { height: 44px; border-radius: 22px; }
 .m-fp-foot .m-btn:disabled { opacity: .45; cursor: default; }
-.m-fp-propose { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hair); }
-.m-fp-propose .m-linkbtn { font-size: 13px; }
+.m-fp-other { font-size: 13px; margin-top: 6px; }
+/* "Solicitar verificación" del auto (Filtros y Perfil → Mi auto). */
+.m-verify { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.m-verify span { min-width: 0; }
+.m-verify b { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.m-verify small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--ink2); }
+.m-verify button { flex: none; min-height: 44px; max-width: 128px; padding: 6px 14px; border: 0; border-radius: 22px; background: #16a34a; color: #fff; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.m-fp .m-verify { background: var(--ghost); box-shadow: none; }
 .m-fp-ok { font-style: normal; font-size: 10px; font-weight: 600; color: var(--green); background: var(--green-soft); padding: 2px 6px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
 .m-glist .r span.m-vp-approved { color: var(--green); }
 .m-glist .r span.m-vp-rejected { color: var(--danger); }

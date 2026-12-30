@@ -5,6 +5,7 @@ import VehicleProposalModal from '../VehicleProposalModal';
 import type { ChargerLevel, ConnectorType, Vehicle } from '../../types';
 import { Icon, connectorName } from './shared';
 import { CarThumb } from './CarAvatar';
+import { VerifyMyCar } from './VerifyCar';
 
 const CONNECTORS: ConnectorType[] = ['CCS2', 'Type2', 'J1772', 'CHAdeMO', 'GBT', 'CCS1'];
 const LEVELS: { value: ChargerLevel | 'all'; label: string }[] = [
@@ -23,7 +24,7 @@ const LEVELS: { value: ChargerLevel | 'all'; label: string }[] = [
 export default function FiltersPanel({ onDone }: { onDone: () => void }) {
   const { filters, setFilters, selectedVehicle, setSelectedVehicle, filteredStations, vehicleCatalog, myAdapters, setMyAdapters } = useStore();
   const [query, setQuery] = useState('');
-  // undefined = cerrado; null = proponer auto nuevo; Vehicle = corregir ese
+  // undefined = cerrado; null = auto que no está en la lista; Vehicle = corregir ese
   const [proposal, setProposal] = useState<Vehicle | null | undefined>(undefined);
 
   const q = query.trim().toLowerCase();
@@ -76,12 +77,22 @@ export default function FiltersPanel({ onDone }: { onDone: () => void }) {
           ))}
           {list.length === 0 && <div className="m-empty-line">Sin resultados para “{query}”.</div>}
         </div>
-        <div className="m-fp-propose">
-          <button type="button" className="m-linkbtn" onClick={() => setProposal(null)}>¿No está tu auto? Propónlo</button>
-          {selectedVehicle && (
-            <button type="button" className="m-linkbtn" onClick={() => setProposal(selectedVehicle)}>Corregir datos de {selectedVehicle.model}</button>
-          )}
-        </div>
+        {selectedVehicle && !selectedVehicle.verified ? (
+          <>
+            <VerifyMyCar />
+            <button type="button" className="m-linkbtn m-fp-other" onClick={() => setProposal(null)}>Mi auto no está en la lista</button>
+          </>
+        ) : (
+          <>
+            <div className="m-verify">
+              <span><b>¿No está tu auto?</b><small>Envíanos sus datos y lo damos de alta.</small></span>
+              <button type="button" onClick={() => setProposal(null)}>Solicitar verificación</button>
+            </div>
+            {selectedVehicle && (
+              <button type="button" className="m-linkbtn m-fp-other" onClick={() => setProposal(selectedVehicle)}>Corregir datos de {selectedVehicle.model}</button>
+            )}
+          </>
+        )}
       </section>
       {proposal !== undefined && <VehicleProposalModal base={proposal} onClose={() => setProposal(undefined)} />}
 

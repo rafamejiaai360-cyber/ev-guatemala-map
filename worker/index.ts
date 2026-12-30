@@ -2650,8 +2650,8 @@ async function handlePostVehicleProposal(request: Request, env: Env, ctx: Execut
   const res = await env.DB.prepare(
     'INSERT INTO vehicle_proposals (vehicle_id, data, source, submitted_by) VALUES (?, ?, ?, ?)'
   ).bind(vehicleId, JSON.stringify(data), source || null, user.email).run();
-  ctx.waitUntil(notifyAdmin(env, 'Vehículo propuesto',
-    `${data.brand} ${data.model} ${data.year}${vehicleId ? ' (corrección)' : ''} — por ${user.name}`));
+  ctx.waitUntil(notifyAdmin(env, 'Vehículo por revisar',
+    `${data.brand} ${data.model} ${data.year}${vehicleId ? ' (ya está en el catálogo)' : ' (nuevo)'} — por ${user.name}`));
   return json({ ok: true, id: res.meta.last_row_id }, 201);
 }
 

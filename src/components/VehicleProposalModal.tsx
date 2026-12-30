@@ -13,7 +13,7 @@ const CONNECTORS: { value: ConnectorType; label: string }[] = [
 ];
 
 interface Props {
-  /** Si viene, la propuesta es una corrección de ese modelo (se precarga). */
+  /** Si viene, es un modelo del catálogo (sus datos se precargan). */
   base?: Vehicle | null;
   onClose: () => void;
 }
@@ -23,6 +23,8 @@ interface Props {
 // fotos no se piden aquí — solo el admin sube fotos.
 export default function VehicleProposalModal({ base, onClose }: Props) {
   const { currentUser, authToken, setAuthModalOpen } = useStore();
+  // Un auto ya verificado se corrige; los demás se envían a verificar.
+  const fixing = !!base?.verified;
   const [brand, setBrand] = useState(base?.brand ?? '');
   const [model, setModel] = useState(base?.model ?? '');
   const [year, setYear] = useState(base?.year ?? String(new Date().getFullYear()));
@@ -56,10 +58,10 @@ export default function VehicleProposalModal({ base, onClose }: Props) {
         }),
       });
       const data = await res.json().catch(() => ({})) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? 'No se pudo enviar la propuesta.');
+      if (!res.ok) throw new Error(data.error ?? 'No se pudo enviar. Intenta de nuevo.');
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo enviar la propuesta.');
+      setError(err instanceof Error ? err.message : 'No se pudo enviar. Intenta de nuevo.');
     } finally {
       setSending(false);
     }
@@ -76,22 +78,22 @@ export default function VehicleProposalModal({ base, onClose }: Props) {
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md my-auto">
         <div className="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">{base ? `Corregir ${base.brand} ${base.model}` : 'Proponer un vehículo'}</h2>
-            <p className="text-xs text-gray-500 mt-0.5">Un administrador lo revisa antes de publicarlo.</p>
+            <h2 className="text-base font-semibold text-gray-900">{fixing ? `Corregir ${base!.brand} ${base!.model}` : 'Solicitar verificación'}</h2>
+            <p className="text-xs text-gray-500 mt-0.5">{fixing ? 'Un administrador lo revisa antes de publicarlo.' : 'Revisamos los datos y, al aprobarlos, habilitamos tu auto para personalizarlo.'}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="text-gray-400 hover:text-gray-600 p-1 text-xl leading-none">×</button>
         </div>
 
         {!currentUser ? (
           <div className="px-5 py-6 space-y-3 text-center">
-            <p className="text-sm text-gray-700">Necesitas una cuenta gratuita para proponer vehículos.</p>
+            <p className="text-sm text-gray-700">Necesitas una cuenta gratuita para enviar los datos de tu auto.</p>
             <button type="button" onClick={() => { onClose(); setAuthModalOpen(true); }}
               className="w-full py-2.5 rounded-full bg-green-600 text-white text-sm font-semibold">Ingresar o crear cuenta</button>
           </div>
         ) : sent ? (
           <div className="px-5 py-8 text-center space-y-3">
             <div className="w-12 h-12 rounded-full bg-green-100 text-green-600 mx-auto flex items-center justify-center text-xl">✓</div>
-            <p className="text-sm font-semibold text-gray-900">¡Gracias! Tu propuesta está en revisión.</p>
+            <p className="text-sm font-semibold text-gray-900">{fixing ? '¡Gracias! Tu corrección está en revisión.' : '¡Listo! Tu solicitud está en revisión.'}</p>
             <p className="text-xs text-gray-500">Puedes ver su estado en Actividad.</p>
             <button type="button" onClick={onClose} className="w-full py-2.5 rounded-full bg-gray-900 text-white text-sm font-semibold">Listo</button>
           </div>

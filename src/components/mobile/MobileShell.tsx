@@ -16,6 +16,7 @@ import IdentityVerifyModal from '../IdentityVerifyModal';
 import VerifiedBadge from '../VerifiedBadge';
 import { MyStationsSection, StaleStatusSheetContent } from './MyStations';
 import { CarGarage } from './CarAvatar';
+import { VerifyMyCar } from './VerifyCar';
 import { avatarFor } from '../../data/vehicleAvatars';
 import { findStaleStation } from './ownerStatus';
 import {
@@ -471,6 +472,7 @@ export default function MobileShell() {
               <span className="go">{selectedVehicle ? 'Cambiar' : Icon.chevR}</span>
             </button>
           )}
+          <VerifyMyCar />
           <AppearancePicker />
           <div className="m-sect">Comunidad</div>
           <CommunityPromo source="perfil" />
@@ -768,7 +770,7 @@ function ActivityTab({ onAportar, onHost, onOpen }: { onAportar: () => void; onH
 
       {currentUser && vehicleProposals.length > 0 && (
         <>
-          <div className="m-sect">Vehículos que propusiste</div>
+          <div className="m-sect">Vehículos que enviaste a verificar</div>
           <div className="m-glist">
             {vehicleProposals.map((p) => (
               <div key={p.id} className="r">
