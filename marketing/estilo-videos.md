@@ -152,3 +152,12 @@ Se mantienen colores, letra, estructura y cierre; cambia la ejecución:
   créditos por frase; música 51 s ≈ 380; efecto ≈ 8; video de 5 s Seedance
   2.5 en 720p ≈ 7.000 (la estimación dice 14.000; 1080p ≈ 31.000). Por eso:
   un solo clip corto por video, en 720p.
+
+## Volantes (30 dic 2026, corrección de Rafa)
+
+Rechazó el título gigante, el fondo verde saturado y juntar varios autos,
+teléfono, pasos y lupa ("genérico y básico, un poco saturado"). Para volantes:
+un solo protagonista, fondo de estudio gris oscuro neutro, título Inter Medium
+de unos 62 px, verde solo en el logo, mucho aire y como máximo un detalle real
+de la app. Autos solo en colores reales de fábrica. Referencia:
+`marketing/volantes/avatares-3d/volante-v3.html`.
