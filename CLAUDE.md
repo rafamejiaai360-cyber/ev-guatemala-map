@@ -1108,8 +1108,9 @@ Panel: en Pendientes, cada estación nueva tiene botón **Editar**
 desplegable "Evidencia de la investigación" (`/api/stations/pending` ahora
 devuelve `status` y `verificationLog` de las nuevas). Sin migración.
 
-**Avatares 3D de los autos (30 dic 2026, rama `claude/bold-knuth-b5jcue`, EN
-PRUEBA, pendiente de visto bueno de Rafa)**: ilustraciones propias sin
+**Avatares 3D de los autos (30 dic 2026, rama `claude/bold-knuth-b5jcue`,
+PR #60, probado por Rafa en la vista previa de la rama y publicado en prod el
+30 dic 2026 con su visto bueno)**: ilustraciones propias sin
 logotipos (generadas con ElevenLabs) para 12 modelos: los 8 con ficha
 verificada (BYD D1, Yuan Pro, Changan CS55 iDD, Nevo Q05, Deepal S07, Lexus
 RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
