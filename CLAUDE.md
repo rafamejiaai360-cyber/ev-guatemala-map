@@ -1166,6 +1166,14 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
   Perfil → Mi auto y en Filtros (reemplaza "¿No está tu auto? Propónlo"). Usa la
   cola `vehicle_proposals`; con solicitud pendiente muestra "en revisión". Ojo:
   aprobar NO crea el avatar, hay que generarlo aparte.
+- **Resto del catálogo** (30 dic 2026, EN PRUEBA, falta el sí de Rafa): 33
+  avatares más; 45 modelos en total. Falta solo el Porsche Cayenne (el generador
+  bloqueó la imagen). Colores de fábrica de 31 de los 33 con la fuente anotada y
+  tono APROXIMADO; BYD Seal U y JAC iEV7S sin lista confirmada (8 generales).
+  "Personalizar" ahora exige ficha verificada: sin ella se ve el auto en blanco y
+  el botón de solicitar verificación (antes aparecían los dos a la vez).
+  Costo: la vista en planta creada desde cero cuesta 81 créditos; editando la
+  imagen de frente, 323 y no se nota diferencia. Usar siempre la primera.
 - Si el admin subió una foto del modelo, en las listas manda la foto.
 - **Migración manual**: `docs/migracion-color-auto.sql` — aplicada a
   `ev-guatemala-db-staging` y `ev-guatemala-db` (30 dic 2026, vía MCP, con el
