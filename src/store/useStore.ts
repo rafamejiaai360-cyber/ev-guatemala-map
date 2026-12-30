@@ -1,4 +1,4 @@
-import { CAR_COLORS, DEFAULT_CAR_COLOR } from '../data/vehicleAvatars';
+import { DEFAULT_CAR_COLOR, isCarColor } from '../data/vehicleAvatars';
 import { create } from 'zustand';
 import { chargerStations } from '../data/chargers';
 import { fetchGTStations, findClosestLocal, ocmToLocalStatus, ocmConnTypeName } from '../utils/ocm';
@@ -99,7 +99,7 @@ const CAR_NAME_KEY = 'ev_gt_car_name';
 function loadCarColor(): string {
   try {
     const hex = localStorage.getItem(CAR_COLOR_KEY);
-    return CAR_COLORS.some((c) => c.hex === hex) ? hex! : DEFAULT_CAR_COLOR;
+    return isCarColor(hex) ? hex : DEFAULT_CAR_COLOR;
   } catch { return DEFAULT_CAR_COLOR; }
 }
 function loadCarName(): string {
@@ -719,7 +719,7 @@ export const useStore = create<AppState>((set, get) => ({
     set({ carInAccount: inAccount });
     if (!inAccount) return;
     if (user.carColor || user.carName) {
-      const color = CAR_COLORS.some((c) => c.hex === user.carColor) ? user.carColor! : DEFAULT_CAR_COLOR;
+      const color = isCarColor(user.carColor) ? user.carColor : DEFAULT_CAR_COLOR;
       const name = user.carName ?? '';
       try { localStorage.setItem(CAR_COLOR_KEY, color); localStorage.setItem(CAR_NAME_KEY, name); } catch { /* sin almacenamiento */ }
       set({ carColor: color, carName: name });

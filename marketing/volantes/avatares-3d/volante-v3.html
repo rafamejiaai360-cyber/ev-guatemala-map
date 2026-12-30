@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(../../remotion/public/fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../remotion/public/fonts/Inter-Medium.otf);font-weight:500}
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1350px;position:relative;overflow:hidden;font:500 24px/1.4 Inter;color:#eceeef;
+background:linear-gradient(#111416 0,#1a1e21 40%,#262b2f 56.5%,#15181a 58%,#0c0e0f 78%,#0a0b0c 100%)}
+body>*{position:absolute}
+.luz{left:-60px;top:330px;width:1200px;height:480px;background:radial-gradient(closest-side,rgba(196,208,216,.42),rgba(196,208,216,.12) 55%,transparent)}
+.piso{left:120px;top:800px;width:840px;height:150px;background:radial-gradient(closest-side,rgba(190,202,210,.16),transparent)}
+.marca{left:80px;top:76px;display:flex;align-items:center;gap:14px;font-weight:600;font-size:23px}
+.marca i{width:38px;height:38px;border-radius:10px;background:#16a34a;display:grid;place-items:center}
+.url{right:80px;top:83px;font-size:20px;color:#9aa2a7}
+h1{left:80px;top:192px;font-weight:500;font-size:62px;line-height:1.12;letter-spacing:-.032em}
+h1 span{color:#8f989e}
+.car{left:120px;top:404px;width:840px}
+.sh{border-radius:50%;background:#000;filter:blur(16px)}
+.s1{left:190px;top:828px;width:650px;height:52px;opacity:.85;transform:rotate(-1.5deg)}
+.s2{left:560px;top:790px;width:350px;height:44px;opacity:.7;transform:rotate(-12deg)}
+.col{left:0;right:0;top:928px;display:flex;justify-content:center;align-items:center;gap:20px}
+.col i{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.col i.on{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 0 0 4px #131618,0 0 0 6px #eceeef;margin:0 6px}
+.map{left:80px;top:1010px;width:920px;height:196px;border-radius:26px;background:url(v3/mapa.webp) 0 50%/920px auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);overflow:hidden}
+.map div{position:absolute;inset:0;background:linear-gradient(90deg,#121517 49%,rgba(18,21,23,.6) 57%,transparent 68%)}
+.map p{position:absolute;left:36px;top:50%;transform:translateY(-50%);font-size:27px;line-height:1.35;letter-spacing:-.012em}
+.map p span{color:#9aa2a7}
+.pie{left:80px;right:80px;top:1254px;display:flex;justify-content:space-between;align-items:baseline;font-size:22px}
+.pie small{font-size:15px;color:#757d82}
+</style>
+<div class="luz"></div><div class="piso"></div>
+<div class="marca"><i><svg width="21" height="21" viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></i>EV Guatemala</div>
+<div class="url">www.movilidadelectricagt.com</div>
+<h1>Tu auto, a tu estilo.<br><span>Ahora en el mapa.</span></h1>
+<div class="sh s1"></div><div class="sh s2"></div><img class="car" src="v3/malaquita.webp">
+<div class="col"><i style="background:#f1f3f4"></i><i style="background:#7b7e85"></i><i class="on" style="background:#083d57"></i></div>
+<div class="map"><div></div><p>Elige su color y ponle nombre.<br><span>Así te verás al manejar.</span></p></div>
+<div class="pie"><span>Perfil → Mi auto → Personalizar</span><small>Mapa © OpenStreetMap</small></div>

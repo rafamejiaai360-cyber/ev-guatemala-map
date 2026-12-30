@@ -1133,6 +1133,15 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
   muestra modelos, no autos de alguien: siempre en plata (`CATALOG_COLOR`);
   solo el auto elegido por uno sale con su color. Rafa rechazó que todo el
   catálogo tomara el color de Mi auto.
+- **Colores reales por modelo** (30 dic 2026, PR #61, publicado en prod
+  con visto bueno de Rafa, que rechazó mostrar colores que el auto no trae):
+  `MODEL_COLORS` en `vehicleAvatars.ts`, 11 de los 12 modelos, cada lista con
+  su fuente anotada (Yuan Pro: solo los 3 de BYD Guatemala). Tonos medidos en fotos oficiales de la marca, salvo Nevo
+  Q05, Lexus RZ y Tesla Model 3 (nombres con fuente, tono APROXIMADO). El BYD
+  D1 no tiene lista confirmada: usa los 8 generales (`CAR_COLORS`), igual que
+  un modelo nuevo mientras se confirma su paleta. `paintFor()`: si el color
+  guardado no existe para el modelo, se ve el primero (blanco).
+  Las listas de BYD salen de `cms-api.byd.com/car/byd/<país>/<id>.json`.
 - Mapa: el auto reemplaza al punto azul, gira con `userHeading` y mide 30 px,
   como un pin (a 48 px le pareció muy grande). Un modelo sin avatar sigue con
   el punto azul y el ícono genérico.

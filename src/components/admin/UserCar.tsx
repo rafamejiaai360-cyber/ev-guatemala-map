@@ -1,6 +1,6 @@
 import { useStore } from '../../store/useStore';
 import type { Vehicle } from '../../types';
-import { CAR_COLORS } from '../../data/vehicleAvatars';
+import { paintFor } from '../../data/vehicleAvatars';
 import { CarThumb } from '../mobile/CarAvatar';
 
 export interface CarOwner {
@@ -17,7 +17,8 @@ export function UserCar({ user, vehicle: v, showOwner = false }: { user: CarOwne
   // El auto propio sale de este dispositivo: refleja el cambio al instante.
   const { currentUser, carColor, carName } = useStore();
   const mine = user.email === currentUser?.email;
-  const color = CAR_COLORS.find((c) => c.hex === (mine ? carColor : user.carColor));
+  const hex = mine ? carColor : user.carColor;
+  const color = hex ? paintFor(v, hex) : undefined;
   const name = (mine ? carName.trim() : user.carName) || '';
   const model = `${v.brand} ${v.model}`;
   const colorName = color ? color.name : 'Color sin elegir';
