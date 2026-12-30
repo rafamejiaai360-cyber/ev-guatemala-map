@@ -14,10 +14,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="EV Guatemala" />
-    <!-- Modo oscuro: se aplica antes de pintar para que no "parpadee" en blanco. -->
+    <!-- Modo oscuro: se aplica antes de pintar para que no "parpadee" en blanco.
+         Sin elección guardada, sigue la configuración del teléfono. -->
     <script>
       try {
-        if (localStorage.getItem('ev_theme') === 'dark') {
+        var mode = localStorage.getItem('ev_theme_mode');
+        if (mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.dataset.theme = 'dark';
           document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
         }
