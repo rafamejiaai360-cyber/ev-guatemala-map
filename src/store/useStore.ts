@@ -232,6 +232,9 @@ interface AppState {
   /** "Ver en el mapa": marca la estación y pide al mapa acercarse a ella.
    *  `seq` cambia en cada pedido para que repetir el mismo vuelva a centrar. */
   mapFocus: { id: string; seq: number } | null;
+  /** Cada aumento hace que el auto del mapa lance sus ondas ("aquí estoy"). */
+  carPulse: number;
+  pulseMyCar: () => void;
   focusStationOnMap: (id: string) => void;
 
   /** Planificador de viaje (dic 2026): ruta y paradas dibujadas en el mapa.
@@ -588,6 +591,8 @@ export const useStore = create<AppState>((set, get) => ({
   selectedStationId: null,
   setSelectedStationId: (id) => set({ selectedStationId: id }),
   mapFocus: null,
+  carPulse: 0,
+  pulseMyCar: () => set({ carPulse: get().carPulse + 1 }),
   focusStationOnMap: (id) => set({ selectedStationId: id, mapFocus: { id, seq: (get().mapFocus?.seq ?? 0) + 1 } }),
 
   tripView: null,

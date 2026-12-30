@@ -1145,6 +1145,11 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
 - Mapa: el auto reemplaza al punto azul, gira con `userHeading` y mide 30 px,
   como un pin (a 48 px le pareció muy grande). Un modelo sin avatar sigue con
   el punto azul y el ícono genérico.
+- **Resplandor del auto en el mapa** (30 dic 2026, PR #61, EN PRUEBA, pedido de
+  Rafa): halo azul (`.ev-me-glow`) que se enciende y apaga solo, cada 3,4 s;
+  más amplio en modo ruta. "Mi ubicación" o tocar el auto lanza 3 ondas
+  (`.ev-me-ring`, `pulseMyCar` del store). Solo autos con avatar; con "reducir
+  movimiento" queda fijo.
 - Si el admin subió una foto del modelo, en las listas manda la foto.
 - **Migración manual**: `docs/migracion-color-auto.sql` — aplicada a
   `ev-guatemala-db-staging` y `ev-guatemala-db` (30 dic 2026, vía MCP, con el
