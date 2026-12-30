@@ -181,6 +181,8 @@ export interface TripFollow {
   seq: number;
 }
 
+export type ThemeMode = 'auto' | 'light' | 'dark';
+
 interface AppState {
   // Stations
   stations: ChargerStation[];
@@ -232,6 +234,9 @@ interface AppState {
   /** "Ver en el mapa": marca la estación y pide al mapa acercarse a ella.
    *  `seq` cambia en cada pedido para que repetir el mismo vuelva a centrar. */
   mapFocus: { id: string; seq: number } | null;
+  /** Cada aumento hace que el auto del mapa lance sus ondas ("aquí estoy"). */
+  carPulse: number;
+  pulseMyCar: () => void;
   focusStationOnMap: (id: string) => void;
 
   /** Planificador de viaje (dic 2026): ruta y paradas dibujadas en el mapa.
@@ -267,8 +272,13 @@ interface AppState {
   // el norte arriba (false). Se recuerda en este teléfono.
   headingUp: boolean;
   setHeadingUp: (on: boolean) => void;
-  // Modo oscuro (nov 2026): para manejar de noche. Se recuerda en este
-  // teléfono (localStorage.ev_theme); index.html lo aplica antes de pintar.
+  // Apariencia: 'auto' (por defecto) sigue la configuración del teléfono y
+  // cambia sola; 'light'/'dark' la fijan. Se recuerda en este teléfono
+  // (localStorage.ev_theme_mode); index.html la aplica antes de pintar.
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
+  // Lo que se ve ahora mismo. setDarkMode es el botón luna/sol: si lo pedido
+  // coincide con el teléfono, vuelve a 'auto'.
   darkMode: boolean;
   setDarkMode: (on: boolean) => void;
 
@@ -422,10 +432,21 @@ function loadRouteRadius(): number {
   return 2;
 }
 
-function loadDarkMode(): boolean {
-  try { return localStorage.getItem('ev_theme') === 'dark'; } catch { return false; }
+const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)');
+
+function loadThemeMode(): ThemeMode {
+  try {
+    const v = localStorage.getItem('ev_theme_mode');
+    if (v === 'light' || v === 'dark') return v;
+  } catch { /* sin almacenamiento */ }
+  return 'auto';
 }
 
+function isDark(mode: ThemeMode): boolean {
+  return mode === 'auto' ? !!systemDark?.matches : mode === 'dark';
+}
+
+// Solo cambia lo que se ve; no guarda nada.
 function applyTheme(dark: boolean) {
   const root = document.documentElement;
   if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
@@ -588,6 +609,8 @@ export const useStore = create<AppState>((set, get) => ({
   selectedStationId: null,
   setSelectedStationId: (id) => set({ selectedStationId: id }),
   mapFocus: null,
+  carPulse: 0,
+  pulseMyCar: () => set({ carPulse: get().carPulse + 1 }),
   focusStationOnMap: (id) => set({ selectedStationId: id, mapFocus: { id, seq: (get().mapFocus?.seq ?? 0) + 1 } }),
 
   tripView: null,
@@ -611,12 +634,15 @@ export const useStore = create<AppState>((set, get) => ({
     try { localStorage.setItem('ev_heading_up', on ? '1' : '0'); } catch { /* sin almacenamiento */ }
     set({ headingUp: on });
   },
-  darkMode: loadDarkMode(),
-  setDarkMode: (on) => {
-    try { localStorage.setItem('ev_theme', on ? 'dark' : 'light'); } catch { /* sin almacenamiento */ }
-    applyTheme(on);
-    set({ darkMode: on });
+  themeMode: loadThemeMode(),
+  setThemeMode: (mode) => {
+    try { localStorage.setItem('ev_theme_mode', mode); } catch { /* sin almacenamiento */ }
+    const dark = isDark(mode);
+    applyTheme(dark);
+    set({ themeMode: mode, darkMode: dark });
   },
+  darkMode: isDark(loadThemeMode()),
+  setDarkMode: (on) => get().setThemeMode(on === isDark('auto') ? 'auto' : on ? 'dark' : 'light'),
   routeRadiusKm: loadRouteRadius(),
   setRouteRadiusKm: (km) => {
     try { localStorage.setItem('ev_route_radius', String(km)); } catch { /* sin almacenamiento */ }
@@ -930,3 +956,14 @@ if (typeof window !== 'undefined') {
     else if (e.key === CAR_NAME_KEY) useStore.setState({ carName: loadCarName() });
   });
 }
+
+// En 'auto' la app cambia en cuanto cambia el teléfono. Se revisa también al
+// volver a la app, por si el cambio ocurrió con ella en segundo plano.
+function followSystemTheme() {
+  const { themeMode, darkMode } = useStore.getState();
+  if (themeMode !== 'auto' || darkMode === isDark('auto')) return;
+  applyTheme(!darkMode);
+  useStore.setState({ darkMode: !darkMode });
+}
+systemDark?.addEventListener?.('change', followSystemTheme);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) followSystemTheme(); });

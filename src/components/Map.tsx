@@ -82,10 +82,12 @@ const userIcon = L.divIcon({
 
 // Con "Mi auto" elegido (y si ese modelo tiene avatar), el usuario se ve como su
 // propio auto en planta, del color que eligió, en lugar del punto azul.
+const HEADLIGHTS = '<svg class="ev-me-beam" viewBox="0 0 110 98" aria-hidden="true"><defs><linearGradient id="ev-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0"/><stop offset=".5"/><stop offset="1"/></linearGradient></defs><path d="M46 98 12 14Q32-2 56 8L51 98Z"/><path d="M64 98 98 14Q78-2 54 8L59 98Z"/></svg>';
+
 function makeCarIcon(src: string) {
   return L.divIcon({
     className: 'ev-me-wrap',
-    html: `<div class="ev-me car"><span class="ev-me-cone"></span><img class="ev-me-car" src="${src}" alt="" draggable="false"></div>`,
+    html: `<div class="ev-me car"><span class="ev-me-wave"></span><span class="ev-me-wave"></span><span class="ev-me-wave"></span><span class="ev-me-ring"></span><span class="ev-me-cone">${HEADLIGHTS}</span><img class="ev-me-car" src="${src}" alt="" draggable="false"></div>`,
     iconSize: [56, 56],
     iconAnchor: [28, 28],
   });
@@ -266,15 +268,15 @@ function DisableTap() {
 }
 
 function useLocate() {
-  const { setUserLocation } = useStore();
+  const { setUserLocation, pulseMyCar } = useStore();
   return useCallback(() => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
-      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      (pos) => { setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }); pulseMyCar(); },
       (err) => console.warn('Geolocation error:', err),
       { enableHighAccuracy: true, timeout: 8000 },
     );
-  }, [setUserLocation]);
+  }, [setUserLocation, pulseMyCar]);
 }
 
 function GeolocationButton() {
@@ -535,7 +537,7 @@ function CompassStarter() {
 }
 
 function UserMarker() {
-  const { userLocation, userHeading, selectedVehicle, carColor } = useStore();
+  const { userLocation, userHeading, selectedVehicle, carColor, routeMode, carPulse, pulseMyCar } = useStore();
   const carSrc = usePaintedCar(avatarFor(selectedVehicle)?.top, paintFor(selectedVehicle, carColor).hex, 96);
   const icon = useMemo(() => (carSrc ? makeCarIcon(carSrc) : userIcon), [carSrc]);
   const bearing = useMapBearing();
@@ -547,6 +549,7 @@ function UserMarker() {
   useEffect(() => {
     const el = ref.current?.getElement();
     const cone = el?.querySelector<HTMLElement>('.ev-me-cone');
+    el?.querySelector('.ev-me')?.classList.toggle('heading', userHeading != null);
     if (!cone) return;
     if (userHeading == null) { cone.style.opacity = '0'; return; }
     const want = (userHeading + bearing) % 360;
@@ -558,9 +561,22 @@ function UserMarker() {
     const car = el?.querySelector<HTMLElement>('.ev-me-car');
     if (car) car.style.transform = `rotate(${next}deg)`;
   }, [userHeading, bearing, userLocation, icon]);
+  // En modo ruta los faros y los anillos llegan más lejos.
+  const located = userLocation != null;
+  useEffect(() => {
+    ref.current?.getElement()?.querySelector('.ev-me')?.classList.toggle('route', routeMode);
+  }, [routeMode, located, icon]);
+  // Al tocar "Mi ubicación" o el propio auto salen tres ondas: "aquí estoy".
+  useEffect(() => {
+    const ring = ref.current?.getElement()?.querySelector<HTMLElement>('.ev-me-ring');
+    if (!carPulse || !ring) return;
+    ring.classList.remove('go');
+    void ring.offsetWidth; // reinicia la animación si se toca varias veces
+    ring.classList.add('go');
+  }, [carPulse]);
   if (!userLocation) return null;
   return (
-    <Marker ref={ref} position={[userLocation.lat, userLocation.lng]} icon={icon} zIndexOffset={2000}>
+    <Marker ref={ref} position={[userLocation.lat, userLocation.lng]} icon={icon} zIndexOffset={2000} eventHandlers={{ click: pulseMyCar }}>
       <Popup>
         <div className="text-xs text-gray-700 px-1 py-0.5 font-medium">Tu ubicación</div>
       </Popup>

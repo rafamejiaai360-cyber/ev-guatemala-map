@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useStore, vehicleFilterActive } from '../../store/useStore';
+import { useStore, vehicleFilterActive, type ThemeMode } from '../../store/useStore';
 import type { ChargerStation, StationType } from '../../types';
 import { getMyContributionStationIds } from '../../utils/myContributions';
 import FiltersPanel from './FiltersPanel';
@@ -47,6 +47,29 @@ function useIsWide() {
 // lista siempre visible a la izquierda (donde también se abre la ficha) y el
 // mapa a la derecha. El acomodo lo hace mobile.css; aquí solo cambia que en
 // computadora tocar un pin abre la ficha directo (no hay tarjeta flotante).
+const THEME_OPTIONS: { mode: ThemeMode; label: string }[] = [
+  { mode: 'auto', label: 'Automático' },
+  { mode: 'light', label: 'Claro' },
+  { mode: 'dark', label: 'Oscuro' },
+];
+
+function AppearancePicker() {
+  const { themeMode, setThemeMode } = useStore();
+  return (
+    <>
+      <div className="m-sect">Apariencia</div>
+      <div className="ev-seg m-theme" role="group" aria-label="Apariencia">
+        {THEME_OPTIONS.map((o) => (
+          <button key={o.mode} type="button" aria-pressed={themeMode === o.mode} onClick={() => setThemeMode(o.mode)}>{o.label}</button>
+        ))}
+      </div>
+      <p className="m-note" style={{ margin: '6px 4px 0' }}>
+        {themeMode === 'auto' ? 'Cambia sola entre claro y oscuro, igual que tu teléfono.' : 'Se queda así hasta que elijas otra opción.'}
+      </p>
+    </>
+  );
+}
+
 export default function MobileShell() {
   const {
     stations, filteredStations, filters, setFilters, selectedVehicle, myAdapters,
@@ -448,6 +471,7 @@ export default function MobileShell() {
               <span className="go">{selectedVehicle ? 'Cambiar' : Icon.chevR}</span>
             </button>
           )}
+          <AppearancePicker />
           <div className="m-sect">Comunidad</div>
           <CommunityPromo source="perfil" />
           <HostPromo onOpen={() => setSheet('host')} />
