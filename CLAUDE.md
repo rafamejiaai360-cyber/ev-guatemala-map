@@ -1148,8 +1148,9 @@ RZ, Tesla Model 3, Xpeng M03) y Seagull, Atto 3, Song Plus e IONIQ 5.
 - **Anillos de día, faros de noche** (30 dic 2026, PR #62, publicado en prod
   con el sí de Rafa, idea suya tras comparar varias opciones): en modo claro salen del auto anillos
   finos y tenues (`.ev-me-wave`); en modo oscuro el auto enciende faros de luz
-  cálida hacia donde va (`HEADLIGHTS`, `.ev-me-beam`). De noche sin dirección
-  conocida se ven los anillos. "Mi ubicación" o tocar el auto lanza 3 ondas
+  cálida hacia donde va (`HEADLIGHTS`, `.ev-me-beam`). De noche van
+  siempre los faros: al abrir la app, sin dirección conocida, apuntan hacia
+  arriba igual que el auto (EN PRUEBA; antes salían los anillos). "Mi ubicación" o tocar el auto lanza 3 ondas
   (`.ev-me-ring`, `pulseMyCar`). El protagonista es el auto: nada intenso. Solo
   autos con avatar; respeta "reducir movimiento". Comparación:
   https://claude.ai/artifact/NvXFYpf6pGphGf8mQ4z2wE

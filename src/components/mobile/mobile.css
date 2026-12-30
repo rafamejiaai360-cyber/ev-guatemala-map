@@ -988,12 +988,11 @@ html[data-theme="dark"] .ev-me-beam { display: block; }
 .ev-me-wave:nth-child(2) { animation-delay: -2s; }
 .ev-me-wave:nth-child(3) { animation-delay: -4s; }
 .ev-me.route .ev-me-wave { width: 150px; height: 150px; margin: -75px 0 0 -75px; }
-/* De noche, con los faros encendidos, los anillos sobran; si aún no se conoce
-   la dirección (no hay faros), se quedan para ubicar el auto. */
-html[data-theme="dark"] .ev-me.heading .ev-me-wave { display: none; }
+/* De noche van siempre los faros, nunca los anillos. */
+html[data-theme="dark"] .ev-me-wave { display: none; }
 .ev-me-ring { border-width: 3px; }
 .ev-me-ring.go { animation: ev-ring .95s ease-out 3; }
-html[data-theme="dark"] .ev-me-wave, html[data-theme="dark"] .ev-me-ring { border-color: #fff; }
+html[data-theme="dark"] .ev-me-ring { border-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ev-me-wave:first-child { opacity: .6; transform: scale(.6); } }
 @keyframes ev-wave { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: .62; } 60% { opacity: .36; } 100% { opacity: 0; transform: scale(1); } }
 @keyframes ev-ring { from { opacity: .9; transform: scale(.35); } to { opacity: 0; transform: scale(1.45); } }
